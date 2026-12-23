@@ -29,12 +29,12 @@ modules:
         only-arches:
           - x86_64
         url: https://github.com/velkchor/spotirs/releases/download/v0.2.0/spotirs-0.2.0-linux-x86_64.tar.gz
-        sha256: PENDING_RELEASE_SHA256_LINUX_X64_TAR
+        sha256: eb7220e7f1bc8bcf3c2accdf75cfe5ce545e452d5910ff1e4841d7ea5ca00678
       - type: archive
         only-arches:
           - aarch64
         url: https://github.com/velkchor/spotirs/releases/download/v0.2.0/spotirs-0.2.0-linux-aarch64.tar.gz
-        sha256: PENDING_RELEASE_SHA256_LINUX_ARM64_TAR
+        sha256: 340e98240aaf39774b40950bb88f76330dbd50dc5f06497a72a20c43ed15d786
       - type: file
         path: io.github.velkchor.Spotirs.desktop
       - type: file

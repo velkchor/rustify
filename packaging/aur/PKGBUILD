@@ -16,8 +16,8 @@ provides=('spotirs')
 conflicts=('spotirs')
 source_x86_64=("https://github.com/velkchor/spotirs/releases/download/v${pkgver}/spotirs-${pkgver}-linux-x86_64.tar.gz")
 source_aarch64=("https://github.com/velkchor/spotirs/releases/download/v${pkgver}/spotirs-${pkgver}-linux-aarch64.tar.gz")
-sha256sums_x86_64=('PENDING_RELEASE_SHA256_LINUX_X64_TAR')
-sha256sums_aarch64=('PENDING_RELEASE_SHA256_LINUX_ARM64_TAR')
+sha256sums_x86_64=('eb7220e7f1bc8bcf3c2accdf75cfe5ce545e452d5910ff1e4841d7ea5ca00678')
+sha256sums_aarch64=('340e98240aaf39774b40950bb88f76330dbd50dc5f06497a72a20c43ed15d786')
 
 package() {
   cd "${srcdir}/spotirs-${pkgver}-linux-${CARCH}"

@@ -9,9 +9,9 @@ Commands:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/velkchor/spotirs/releases/download/v0.2.0/Spotirs-0.2.0-windows-x86_64.exe
-    InstallerSha256: PENDING_RELEASE_SHA256_WIN_X64
+    InstallerSha256: F57D399521CE6415EF8B82AB79FEE876957A46DD7BD97AD123F7EAFF9DC56C5D
   - Architecture: arm64
     InstallerUrl: https://github.com/velkchor/spotirs/releases/download/v0.2.0/Spotirs-0.2.0-windows-arm64.exe
-    InstallerSha256: PENDING_RELEASE_SHA256_WIN_ARM64
+    InstallerSha256: D31CF55812DF15C3155D39DE64A817913616E828DD6D16CC57EED17F8B19F225
 ManifestType: installer
 ManifestVersion: 1.6.0

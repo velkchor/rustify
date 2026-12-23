@@ -6,11 +6,11 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/velkchor/spotirs/releases/download/v0.2.0/Spotirs-0.2.0-windows-x86_64.exe#/Spotirs.exe",
-      "hash": "PENDING_RELEASE_SHA256_WIN_X64"
+      "hash": "f57d399521ce6415ef8b82ab79fee876957a46dd7bd97ad123f7eaff9dc56c5d"
     },
     "arm64": {
       "url": "https://github.com/velkchor/spotirs/releases/download/v0.2.0/Spotirs-0.2.0-windows-arm64.exe#/Spotirs.exe",
-      "hash": "PENDING_RELEASE_SHA256_WIN_ARM64"
+      "hash": "d31cf55812df15c3155d39de64a817913616e828dd6d16cc57eed17f8b19f225"
     }
   },
   "bin": "Spotirs.exe",
