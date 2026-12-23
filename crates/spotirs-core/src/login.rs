@@ -80,7 +80,169 @@ static SESSION_WRITER: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub fn save_stored_session(session: &StoredSession) -> Result<(), SpotifyError> {
     let _writer = SESSION_WRITER.lock().unwrap_or_else(|e| e.into_inner());
-    write_session(session)
+    write_session(session)?;
+    let _ = upsert_account_locked(session, None, None);
+    Ok(())
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SavedAccount {
+    pub id: String,
+    pub username: String,
+    #[serde(default)]
+    pub display_name: String,
+    #[serde(default)]
+    pub avatar_url: String,
+    pub session: StoredSession,
+}
+
+pub fn accounts_path() -> PathBuf {
+    crate::user_data::data_dir().join("accounts.json")
+}
+
+fn account_id_for(session: &StoredSession) -> String {
+    if let Some(u) = session.username.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        return u.to_ascii_lowercase();
+    }
+    // Stable fallback key derived from refresh_token prefix (never exposes full token).
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in session.refresh_token.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("account-{h:016x}")
+}
+
+fn load_accounts_from(path: &std::path::Path) -> Vec<SavedAccount> {
+    fs::read(path)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Vec<SavedAccount>>(&b).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|a| !a.session.refresh_token.is_empty())
+        .collect()
+}
+
+fn write_accounts_to(path: &std::path::Path, accounts: &[SavedAccount]) -> Result<(), SpotifyError> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let data = serde_json::to_vec_pretty(accounts)?;
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, data)?;
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+fn upsert_account_in(
+    path: &std::path::Path,
+    session: &StoredSession,
+    display_name: Option<&str>,
+    avatar_url: Option<&str>,
+) -> Result<(), SpotifyError> {
+    if session.refresh_token.is_empty() {
+        return Ok(());
+    }
+    let id = account_id_for(session);
+    let username = session
+        .username
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&id)
+        .to_string();
+    let mut list = load_accounts_from(path);
+    if let Some(existing) = list.iter_mut().find(|a| {
+        a.id.eq_ignore_ascii_case(&id)
+            || (!username.is_empty() && a.username.eq_ignore_ascii_case(&username))
+            || a.session.refresh_token == session.refresh_token
+    }) {
+        if !username.is_empty() && !username.starts_with("account-") {
+            existing.id = username.to_ascii_lowercase();
+            existing.username = username;
+        }
+        existing.session = session.clone();
+        if let Some(dn) = display_name.map(str::trim).filter(|s| !s.is_empty()) {
+            existing.display_name = dn.to_string();
+        }
+        if let Some(av) = avatar_url.map(str::trim).filter(|s| !s.is_empty()) {
+            existing.avatar_url = av.to_string();
+        }
+    } else {
+        list.push(SavedAccount {
+            id,
+            username: username.clone(),
+            display_name: display_name
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&username)
+                .to_string(),
+            avatar_url: avatar_url.unwrap_or_default().to_string(),
+            session: session.clone(),
+        });
+    }
+    write_accounts_to(path, &list)
+}
+
+fn upsert_account_locked(
+    session: &StoredSession,
+    display_name: Option<&str>,
+    avatar_url: Option<&str>,
+) -> Result<(), SpotifyError> {
+    upsert_account_in(&accounts_path(), session, display_name, avatar_url)
+}
+
+/// Lists all locally saved Spotify accounts (auto-seeding the active `session.json` if needed).
+pub fn list_accounts() -> Vec<SavedAccount> {
+    let _writer = SESSION_WRITER.lock().unwrap_or_else(|e| e.into_inner());
+    let path = accounts_path();
+    let mut list = load_accounts_from(&path);
+    if let Some(active) = load_stored_session() {
+        let id = account_id_for(&active);
+        let known = list.iter().any(|a| {
+            a.id.eq_ignore_ascii_case(&id)
+                || a.session.refresh_token == active.refresh_token
+        });
+        if !known {
+            let _ = upsert_account_in(&path, &active, None, None);
+            list = load_accounts_from(&path);
+        }
+    }
+    list
+}
+
+/// Updates metadata (display name, avatar, username) for the currently active account in `accounts.json`.
+pub fn update_active_account_meta(username: &str, display_name: &str, avatar_url: &str) {
+    let _writer = SESSION_WRITER.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(mut active) = load_stored_session() else {
+        return;
+    };
+    if !username.trim().is_empty() {
+        active.username = Some(username.trim().to_string());
+        let _ = write_session(&active);
+    }
+    let _ = upsert_account_locked(&active, Some(display_name), Some(avatar_url));
+}
+
+/// Switches the active `session.json` to the saved account with `id`.
+pub fn switch_account(id: &str) -> Result<SavedAccount, SpotifyError> {
+    let _writer = SESSION_WRITER.lock().unwrap_or_else(|e| e.into_inner());
+    let list = load_accounts_from(&accounts_path());
+    let target = list
+        .into_iter()
+        .find(|a| a.id.eq_ignore_ascii_case(id) || a.username.eq_ignore_ascii_case(id))
+        .ok_or(SpotifyError::MissingToken)?;
+    write_session(&target.session)?;
+    Ok(target)
+}
+
+/// Removes a saved account from `accounts.json`.
+pub fn remove_account(id: &str) -> Result<(), SpotifyError> {
+    let _writer = SESSION_WRITER.lock().unwrap_or_else(|e| e.into_inner());
+    let path = accounts_path();
+    let mut list = load_accounts_from(&path);
+    list.retain(|a| !a.id.eq_ignore_ascii_case(id) && !a.username.eq_ignore_ascii_case(id));
+    write_accounts_to(&path, &list)
 }
 
 fn write_session(session: &StoredSession) -> Result<(), SpotifyError> {
@@ -158,7 +320,9 @@ pub(crate) fn persist_rotation(previous: &str, refresh: &str, access: &str, expi
     current.refresh_token = refresh.into();
     current.access_token = access.into();
     current.expires_at_ms = expiry;
-    write_session(&current)
+    write_session(&current)?;
+    let _ = upsert_account_locked(&current, None, None);
+    Ok(())
 }
 
 fn now_ms() -> u64 {
@@ -360,6 +524,48 @@ mod tests {
         let dbg = format!("{s:?}");
         assert!(!dbg.contains("SECRET"));
         assert!(dbg.contains("redacted"));
+    }
+
+    #[test]
+    fn multi_account_upsert_switch_and_remove_roundtrip() {
+        let dir = std::env::temp_dir().join(format!(
+            "spotirs-accounts-test-{}",
+            now_ms()
+        ));
+        let path = dir.join("accounts.json");
+        let s1 = StoredSession {
+            access_token: "a1".into(),
+            refresh_token: "r1".into(),
+            expires_at_ms: 100,
+            scope: None,
+            username: Some("alice".into()),
+        };
+        let s2 = StoredSession {
+            access_token: "a2".into(),
+            refresh_token: "r2".into(),
+            expires_at_ms: 200,
+            scope: None,
+            username: Some("bob".into()),
+        };
+        upsert_account_in(&path, &s1, Some("Alice A"), Some("https://img/a.jpg")).unwrap();
+        upsert_account_in(&path, &s2, Some("Bob B"), None).unwrap();
+        let list = load_accounts_from(&path);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].display_name, "Alice A");
+        assert_eq!(list[1].username, "bob");
+
+        // Rotating s1's refresh token updates alice in place without duplicating
+        let s1_rot = StoredSession {
+            refresh_token: "r1_new".into(),
+            ..s1.clone()
+        };
+        upsert_account_in(&path, &s1_rot, None, None).unwrap();
+        let list2 = load_accounts_from(&path);
+        assert_eq!(list2.len(), 2);
+        assert_eq!(list2[0].session.refresh_token, "r1_new");
+        assert_eq!(list2[0].display_name, "Alice A");
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }
 

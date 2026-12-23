@@ -6,6 +6,7 @@ mod credits;
 mod dj;
 mod equalizer;
 mod i18n;
+mod i18n_world;
 mod instance;
 mod media;
 mod model;
@@ -15,8 +16,10 @@ mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 mod changes;
 mod library;
+mod lyrics_translate;
 mod menus;
 mod native;
+mod obs_overlay;
 mod pages;
 mod playback;
 mod playlist_tools;
@@ -72,6 +75,7 @@ struct Spotirs {
     desk: Option<Desk>,
     glow: Option<ImageId>,
     login_since: Option<f64>,
+    saved_accounts: Vec<login::SavedAccount>,
 }
 fn signed_out() -> PathBuf {
     user_data::data_dir().join("signed-out")
@@ -91,6 +95,7 @@ impl Spotirs {
         if let Some(d) = self.desk.as_mut() {
             d.save();
             d.stats.save();
+            d.obs.stop();
             d.connect.close();
             d.player.stop();
             if let Some(r) = &d.presence {
@@ -227,6 +232,7 @@ impl Spotirs {
                             task.abort()
                         }
                         self.rx = mpsc::channel().1;
+                        self.saved_accounts = login::list_accounts();
                         self.auth = Auth::Start("Sign in when you’re ready.");
                     }
                 }
@@ -266,6 +272,30 @@ impl Spotirs {
                     } else if retry && update_secondary(ui, secondary, "Retry") {
                         self.connect(false)
                     }
+                    let mut pick_acc: Option<String> = None;
+                    if !self.saved_accounts.is_empty() {
+                        let shown = self.saved_accounts.len().min(3);
+                        let gap = 8.;
+                        let pw = (w - gap * (shown as f32 - 1.)) / shown as f32;
+                        for (idx, acc) in self.saved_accounts.iter().take(shown).enumerate() {
+                            let label = if acc.display_name.trim().is_empty() {
+                                &acc.username
+                            } else {
+                                &acc.display_name
+                            };
+                            let b = sub(a, idx as f32 * (pw + gap), 260., pw, 34.);
+                            if pill(ui, ("login-saved-acc", &acc.id), b, label, Some(Icon::User), false)
+                            {
+                                pick_acc = Some(acc.id.clone());
+                            }
+                        }
+                    }
+                    if let Some(acc_id) = pick_acc {
+                        if login::switch_account(&acc_id).is_ok() {
+                            let _ = std::fs::remove_file(signed_out());
+                            self.connect(false);
+                        }
+                    }
                 }
                 _ => {
                     welcome_header(ui, "Spotirs", "Connecting to Spotify…", t, true);
@@ -299,6 +329,7 @@ impl App for Spotirs {
             }
             d.sleep_poll(None);
             d.sync_discord();
+            d.sync_obs();
             d.sync_tray();
         }
     }
@@ -328,6 +359,7 @@ impl App for Spotirs {
         ctx.theme.regular.blur = 24.;
         ctx.quality = Quality::Reduced;
         self.glow = Some(glow(ctx));
+        self.saved_accounts = login::list_accounts();
         if !signed_out().exists() {
             self.connect(false)
         }
@@ -362,10 +394,30 @@ impl App for Spotirs {
             d.tick(ctx);
             d.shell(ctx, self.glow.unwrap());
             d.windows(self.window.as_deref());
-            if d.v.logout {
-                if std::fs::write(signed_out(), b"").is_ok() && login::logout().is_ok() {
+            if let Some(target_id) = d.v.switch_account.take() {
+                if login::switch_account(&target_id).is_ok() {
+                    let _ = std::fs::remove_file(signed_out());
+                    d.obs.stop();
                     d.shutdown(ctx);
                     self.desk = None;
+                    self.saved_accounts = login::list_accounts();
+                    self.connect(false);
+                } else {
+                    ctx.toast(Some(Icon::Warning), "Couldn't switch account.");
+                }
+            } else if d.v.add_account {
+                d.v.add_account = false;
+                d.obs.stop();
+                d.shutdown(ctx);
+                self.desk = None;
+                self.saved_accounts = login::list_accounts();
+                self.connect(true);
+            } else if d.v.logout {
+                if std::fs::write(signed_out(), b"").is_ok() && login::logout().is_ok() {
+                    d.obs.stop();
+                    d.shutdown(ctx);
+                    self.desk = None;
+                    self.saved_accounts = login::list_accounts();
                     self.auth = Auth::Start("Sign in to listen on this device.");
                 } else {
                     d.v.logout = false;
@@ -424,6 +476,7 @@ fn main() -> Result<(), String> {
         desk: None,
         glow: None,
         login_since: None,
+        saved_accounts: Vec::new(),
     };
     let result = run(
         Options {
@@ -466,5 +519,6 @@ struct Desk {
     updater: updater::Updater,
     news: Option<updater::News>,
     stats: stats::StatsTracker,
+    obs: obs_overlay::ObsServer,
     v: View,
 }

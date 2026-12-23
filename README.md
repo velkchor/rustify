@@ -66,12 +66,22 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>Offline Mode &amp; 20 Auto-Synced Languages</h3>
-      Download tracks and full playlists permanently for zero-network playback with automatic offline session fallback. Interface auto-detects OS + Spotify account locale across 20 languages and forwards <code>Accept-Language</code>.
+      <h3>Multi-Account Switcher &amp; 81 World Languages</h3>
+      Save multiple Spotify accounts locally and switch in one click from Settings or the Sign-in screen with automatic token rotation sync. Auto-detects OS + Spotify market locale across <strong>81 world languages</strong> with live search filtering.
     </td>
     <td width="50%" valign="top">
-      <h3>Zero-Glitch Auto-Updater &amp; Ecosystem</h3>
-      SHA-256 verified in-app updates directly from GitHub Releases with clean tray/mutex handoff, plus Discord Rich Presence, system media keys (SMTC / MPRIS2), synced lyrics, Podcasts hub, Spotify DJ, and Spotify Connect (beta).
+      <h3>Dual-Language Lyrics &amp; OBS Overlay (<code>:9999</code>)</h3>
+      Translate synced lyrics line-by-line with automatic romanization (Romaji / Pinyin / Cyrillic) and disk caching. Built-in transparent 60 FPS OBS Browser Source at <code>http://localhost:9999/overlay</code> (Glass, Minimal, Vinyl, Pill) + <code>/api/now-playing</code> JSON.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Offline Mode &amp; Zero-Glitch Auto-Updater</h3>
+      Download tracks and full playlists permanently for zero-network playback with offline session fallback, plus SHA-256 verified in-app updates from GitHub Releases.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Native Ecosystem Integrations</h3>
+      Discord Rich Presence, system media keys (SMTC / MPRIS2), synced lyrics, Podcasts hub, Spotify DJ, local audio files, and Spotify Connect (beta).
     </td>
   </tr>
 </table>
@@ -221,8 +231,10 @@ Verified manifests with `v0.2.0` SHA-256 hashes are included in [`packaging/`](p
 | **Scrobbling** | Built-in Last.fm & ListenBrainz (Now Playing + Scrobble) | External tools required |
 | **Playlist Maintenance** | One-click Deduplicator + `.json` / `.m3u8` / `.csv` Backup & Restore | Manual only |
 | **Equalizer & DSP** | 6/12-band Pro EQ, live FFT spectrum, auto preamp, limiter & 7 effects | Basic 6-band EQ |
-| **Offline & Localization** | Permanent offline track/playlist cache + 20 auto-synced languages | Restricted |
-| **Updates & Security** | SHA-256 verified in-app updater + `SHA256SUMS.txt` on every release | Heavy background updater |
+| **Multi-Account &amp; Offline** | Instant multi-account switcher + permanent offline cache | Single active session, restricted cache |
+| **Lyrics &amp; OBS Streaming** | Dual-language translated lyrics + romanization + built-in `localhost:9999/overlay` | Single-language lyrics, no OBS server |
+| **Localization** | 81 world languages with OS + Spotify market auto-sync &amp; live filter | Limited language set |
+| **Updates &amp; Security** | SHA-256 verified in-app updater + `SHA256SUMS.txt` on every release | Heavy background updater |
 
 ---
 
@@ -238,7 +250,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Spotirs-0.2.0-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Spotirs-0.3.0-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 ## Keyboard Shortcuts & Building from Source

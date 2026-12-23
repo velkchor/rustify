@@ -13,7 +13,7 @@ path = "src/main.rs"
 rust-glass = { path = "../../vendor/rust-glass" }
 spotirs-core = { path = "../spotirs-core" }
 spotirs-player = { path = "../spotirs-player" }
-tokio = { workspace = true, features = ["time"] }
+tokio = { workspace = true, features = ["time", "net", "io-util"] }
 serde.workspace = true
 serde_json.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

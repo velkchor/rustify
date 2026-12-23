@@ -44,6 +44,11 @@ pub enum Event {
         ok: bool,
         message: String,
     },
+    LyricsTranslated(
+        String,
+        String,
+        Result<crate::lyrics_translate::TranslatedLyrics, String>,
+    ),
 }
 #[derive(Clone)]
 pub struct Jobs {
@@ -739,6 +744,23 @@ impl Jobs {
                     "No playlists available to back up".into()
                 },
             });
+        });
+    }
+    pub fn translate_lyrics(
+        &self,
+        track_uri: String,
+        target_lang: String,
+        originals: Vec<String>,
+    ) {
+        let j = self.clone();
+        tokio::spawn(async move {
+            let res = crate::lyrics_translate::translate_song_lyrics(
+                track_uri.clone(),
+                target_lang.clone(),
+                originals,
+            )
+            .await;
+            j.send(Event::LyricsTranslated(track_uri, target_lang, res));
         });
     }
 }

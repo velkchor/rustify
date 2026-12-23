@@ -164,6 +164,12 @@ impl Desk {
         if new_id {
             extra.connect_id = uuid::Uuid::new_v4().simple().to_string();
         }
+        let obs_port_buf = extra.obs_port.to_string();
+        let saved_accounts = if cfg!(test) {
+            Vec::new()
+        } else {
+            login::list_accounts()
+        };
         let mut d = Self {
             #[cfg(windows)]
             setup_child: None,
@@ -201,8 +207,11 @@ impl Desk {
             updater: Default::default(),
             news: updater::News::startup(),
             stats: stats::StatsTracker::load(),
+            obs: obs_overlay::ObsServer::default(),
             v: View {
                 stats_range: 2,
+                saved_accounts,
+                obs_port_buf,
                 ..View::default()
             },
         };
@@ -214,6 +223,7 @@ impl Desk {
         }
         if !cfg!(test) {
             d.jobs.dj_access();
+            d.obs.sync_config(d.extra.obs_enabled, d.extra.obs_port);
         }
         if d.extra.discord && !cfg!(test) {
             d.presence = discord::spawn()
@@ -532,6 +542,8 @@ impl Desk {
         // Signing out stops playback but keeps the listening position for the
         // same account, just like closing and reopening the app.
         self.save();
+        self.stats.save();
+        self.obs.stop();
         self.connect.close();
         self.player.stop();
         if let Some(p) = self.presence.take() {
@@ -1162,6 +1174,81 @@ impl Desk {
         };
         tray::status(&tip, a.is_playing());
     }
+    pub fn active_lyrics_lang(&self) -> String {
+        let pref = self.extra.lyrics_target_lang.trim();
+        if pref.is_empty() || pref.eq_ignore_ascii_case("auto") {
+            i18n::current().code.to_string()
+        } else {
+            pref.to_string()
+        }
+    }
+    pub fn sync_obs(&mut self) {
+        if cfg!(test) {
+            return;
+        }
+        self.obs.sync_config(self.extra.obs_enabled, self.extra.obs_port);
+        if !self.extra.obs_enabled {
+            return;
+        }
+        let a = &self.audio;
+        let style_name = match self.extra.obs_style {
+            1 => "minimal",
+            2 => "vinyl",
+            3 => "pill",
+            _ => "glass",
+        };
+        let accent_hex = format!("#{:06x}", theme::color_to_u32(theme::accent()));
+        let (title, artist, album, art_url, uri, lyric, translated_lyric) =
+            if let Some(t) = a.now_playing.as_ref() {
+                let mut cur_lyric = String::new();
+                let mut cur_tr = String::new();
+                if let Some(Page::Lyrics(l)) =
+                    self.pages.get(&Route::Lyrics(t.uri.clone())).map(AsRef::as_ref)
+                {
+                    let now = a.position_ms.saturating_add_signed(self.extra.offset as i64);
+                    if let Some(idx) = playback::active_line(l, now) {
+                        if let Some(line) = l.lines.get(idx) {
+                            cur_lyric = line.words.clone();
+                        }
+                        if self.extra.lyrics_translate {
+                            let tl = self.active_lyrics_lang();
+                            if let Some(tr) = self.v.lyrics_translations.get(&t.uri, &tl) {
+                                if let Some(s) = tr.lines.get(idx) {
+                                    cur_tr = s.clone();
+                                }
+                            }
+                        }
+                    }
+                }
+                (
+                    t.title.clone(),
+                    t.artist_names.clone(),
+                    t.album.as_ref().map(|al| al.name.clone()).unwrap_or_default(),
+                    t.art.pick(320).unwrap_or_default(),
+                    t.uri.clone(),
+                    cur_lyric,
+                    cur_tr,
+                )
+            } else {
+                Default::default()
+            };
+        self.obs.update(obs_overlay::ObsNowPlaying {
+            playing: a.playing && !a.paused,
+            paused: a.paused,
+            title,
+            artist,
+            album,
+            art_url,
+            uri,
+            position_ms: a.position_ms,
+            duration_ms: a.duration_ms,
+            accent: accent_hex,
+            lyric,
+            translated_lyric,
+            style: style_name.to_string(),
+            updated_at_ms: now_ms(),
+        });
+    }
     pub fn start(&mut self, label: &str, uri: &str, ts: &[Track], idx: usize) {
         if ts.is_empty() {
             return;
@@ -1375,6 +1462,15 @@ impl Desk {
                             }
                             if let Page::Profile(user) = p.as_ref() {
                                 self.art.preload_avatar(&self.jobs, &user.avatar, ctx.time);
+                                if !cfg!(test) {
+                                    let av = user.avatar.pick(120).unwrap_or_default();
+                                    login::update_active_account_meta(
+                                        &user.username,
+                                        &user.display_name,
+                                        &av,
+                                    );
+                                    self.v.saved_accounts = login::list_accounts();
+                                }
                                 if self.jobs.user != user.username && !user.username.is_empty() {
                                     self.jobs.user = user.username.clone();
                                     self.reload(Route::library())
@@ -1526,6 +1622,15 @@ impl Desk {
                         &message,
                     );
                 }
+                Event::LyricsTranslated(uri, lang, res) => match res {
+                    Ok(data) => {
+                        self.v.lyrics_translations.insert(data);
+                        ctx.request_repaint();
+                    }
+                    Err(_) => {
+                        self.v.lyrics_translations.mark_failed(&uri, &lang);
+                    }
+                },
                 Event::History(searches) => {
                     if let Some(s) = searches {
                         self.v.history_searches = s;
@@ -1637,6 +1742,7 @@ impl Desk {
             self.v.seek = None
         }
         self.sync_discord();
+        self.sync_obs();
         self.sync_tray();
         if ctx.time > 0.5 {
             self.v.snapshot_ready = true

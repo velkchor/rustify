@@ -1,16 +1,16 @@
-//! 20-language UI localization engine for Spotirs.
+//! 81-language global UI localization engine for Spotirs.
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, Debug)]
 pub struct LangMeta {
     pub code: &'static str,
     pub native: &'static str,
-    #[allow(dead_code)]
     pub english: &'static str,
 }
 
-/// 20 supported interface languages.
+/// 81 supported interface languages covering countries & Spotify markets worldwide.
 pub const LANGUAGES: &[LangMeta] = &[
+    // 20 full core languages (indices 0..20)
     LangMeta { code: "en", native: "English", english: "English" },
     LangMeta { code: "tr", native: "Türkçe", english: "Turkish" },
     LangMeta { code: "de", native: "Deutsch", english: "German" },
@@ -26,11 +26,73 @@ pub const LANGUAGES: &[LangMeta] = &[
     LangMeta { code: "ar", native: "العربية", english: "Arabic" },
     LangMeta { code: "ja", native: "日本語", english: "Japanese" },
     LangMeta { code: "ko", native: "한국어", english: "Korean" },
-    LangMeta { code: "zh", native: "中文", english: "Chinese" },
+    LangMeta { code: "zh", native: "中文 (简体)", english: "Chinese Simplified" },
     LangMeta { code: "hi", native: "हिन्दी", english: "Hindi" },
     LangMeta { code: "id", native: "Bahasa Indonesia", english: "Indonesian" },
     LangMeta { code: "vi", native: "Tiếng Việt", english: "Vietnamese" },
     LangMeta { code: "el", native: "Ελληνικά", english: "Greek" },
+    // 61 additional world languages (indices 20..81, backed by i18n_world.rs)
+    LangMeta { code: "az", native: "Azərbaycan", english: "Azerbaijani" },
+    LangMeta { code: "kk", native: "Қазақша", english: "Kazakh" },
+    LangMeta { code: "uz", native: "Oʻzbekcha", english: "Uzbek" },
+    LangMeta { code: "ky", native: "Кыргызча", english: "Kyrgyz" },
+    LangMeta { code: "tk", native: "Türkmençe", english: "Turkmen" },
+    LangMeta { code: "ka", native: "ქართული", english: "Georgian" },
+    LangMeta { code: "hy", native: "Հայերեն", english: "Armenian" },
+    LangMeta { code: "he", native: "עברית", english: "Hebrew" },
+    LangMeta { code: "fa", native: "فارسی", english: "Persian" },
+    LangMeta { code: "ur", native: "اردو", english: "Urdu" },
+    LangMeta { code: "bn", native: "বাংলা", english: "Bengali" },
+    LangMeta { code: "ta", native: "தமிழ்", english: "Tamil" },
+    LangMeta { code: "te", native: "తెలుగు", english: "Telugu" },
+    LangMeta { code: "mr", native: "मराठी", english: "Marathi" },
+    LangMeta { code: "gu", native: "ગુજરાતી", english: "Gujarati" },
+    LangMeta { code: "kn", native: "ಕನ್ನಡ", english: "Kannada" },
+    LangMeta { code: "ml", native: "മലയാളം", english: "Malayalam" },
+    LangMeta { code: "pa", native: "ਪੰਜਾਬੀ", english: "Punjabi" },
+    LangMeta { code: "si", native: "සිංහල", english: "Sinhala" },
+    LangMeta { code: "ne", native: "नेपाली", english: "Nepali" },
+    LangMeta { code: "ps", native: "پښتو", english: "Pashto" },
+    LangMeta { code: "zh-TW", native: "繁體中文", english: "Chinese Traditional" },
+    LangMeta { code: "th", native: "ไทย", english: "Thai" },
+    LangMeta { code: "ms", native: "Bahasa Melayu", english: "Malay" },
+    LangMeta { code: "tl", native: "Filipino / Tagalog", english: "Filipino" },
+    LangMeta { code: "my", native: "မြန်မာ", english: "Burmese" },
+    LangMeta { code: "km", native: "ខ្មែរ", english: "Khmer" },
+    LangMeta { code: "lo", native: "ລາວ", english: "Lao" },
+    LangMeta { code: "mn", native: "Монгол", english: "Mongolian" },
+    LangMeta { code: "no", native: "Norsk", english: "Norwegian" },
+    LangMeta { code: "da", native: "Dansk", english: "Danish" },
+    LangMeta { code: "fi", native: "Suomi", english: "Finnish" },
+    LangMeta { code: "is", native: "Íslenska", english: "Icelandic" },
+    LangMeta { code: "lt", native: "Lietuvių", english: "Lithuanian" },
+    LangMeta { code: "lv", native: "Latviešu", english: "Latvian" },
+    LangMeta { code: "et", native: "Eesti", english: "Estonian" },
+    LangMeta { code: "cs", native: "Čeština", english: "Czech" },
+    LangMeta { code: "sk", native: "Slovenčina", english: "Slovak" },
+    LangMeta { code: "hu", native: "Magyar", english: "Hungarian" },
+    LangMeta { code: "ro", native: "Română", english: "Romanian" },
+    LangMeta { code: "bg", native: "Български", english: "Bulgarian" },
+    LangMeta { code: "hr", native: "Hrvatski", english: "Croatian" },
+    LangMeta { code: "sr", native: "Српски", english: "Serbian" },
+    LangMeta { code: "bs", native: "Bosanski", english: "Bosnian" },
+    LangMeta { code: "sl", native: "Slovenščina", english: "Slovenian" },
+    LangMeta { code: "mk", native: "Македонски", english: "Macedonian" },
+    LangMeta { code: "sq", native: "Shqip", english: "Albanian" },
+    LangMeta { code: "be", native: "Беларуская", english: "Belarusian" },
+    LangMeta { code: "mt", native: "Malti", english: "Maltese" },
+    LangMeta { code: "ga", native: "Gaeilge", english: "Irish" },
+    LangMeta { code: "cy", native: "Cymraeg", english: "Welsh" },
+    LangMeta { code: "ca", native: "Català", english: "Catalan" },
+    LangMeta { code: "eu", native: "Euskara", english: "Basque" },
+    LangMeta { code: "gl", native: "Galego", english: "Galician" },
+    LangMeta { code: "af", native: "Afrikaans", english: "Afrikaans" },
+    LangMeta { code: "sw", native: "Kiswahili", english: "Swahili" },
+    LangMeta { code: "am", native: "አማርኛ", english: "Amharic" },
+    LangMeta { code: "ha", native: "Hausa", english: "Hausa" },
+    LangMeta { code: "yo", native: "Yorùbá", english: "Yoruba" },
+    LangMeta { code: "zu", native: "isiZulu", english: "Zulu" },
+    LangMeta { code: "so", native: "Soomaali", english: "Somali" },
 ];
 
 static LANG_INDEX: AtomicUsize = AtomicUsize::new(0);
@@ -62,44 +124,126 @@ fn os_locale_tag() -> Option<String> {
     None
 }
 
-/// Detects one of the 20 supported languages from the OS locale (e.g. `tr-TR` -> `"tr"`).
-pub fn detect_device_lang() -> Option<&'static str> {
-    let tag = os_locale_tag()?;
-    let primary = tag
-        .split(['-', '_', '.'])
-        .next()?
-        .to_ascii_lowercase();
+/// Detects one of the 81 supported languages from an arbitrary BCP-47 / POSIX locale tag.
+pub fn parse_locale_tag(tag: &str) -> Option<&'static str> {
+    let cleaned = tag.split('.').next()?.trim().replace('_', "-");
+    let lower = cleaned.to_ascii_lowercase();
+    if lower.starts_with("zh-tw")
+        || lower.starts_with("zh-hk")
+        || lower.starts_with("zh-mo")
+        || lower.starts_with("zh-hant")
+    {
+        return Some("zh-TW");
+    }
+    let primary = lower.split('-').next()?;
+    let mapped = match primary {
+        "nb" | "nn" => "no",
+        "iw" => "he",
+        "fil" => "tl",
+        "in" => "id",
+        "mo" => "ro",
+        other => other,
+    };
     LANGUAGES
         .iter()
-        .find(|l| l.code == primary)
+        .find(|l| l.code.eq_ignore_ascii_case(mapped))
         .map(|l| l.code)
 }
 
-/// Maps a Spotify account ISO-3166 country/market code (e.g. `"TR"`) to a language.
+/// Detects one of the 81 supported languages from the OS locale (e.g. `tr-TR` -> `"tr"`).
+pub fn detect_device_lang() -> Option<&'static str> {
+    let tag = os_locale_tag()?;
+    parse_locale_tag(&tag)
+}
+
+/// Maps virtually any ISO-3166 country/market code worldwide to a supported language.
 pub fn lang_from_market(market: &str) -> Option<&'static str> {
     match market.trim().to_ascii_uppercase().as_str() {
+        // Turkic & Caucasus
         "TR" => Some("tr"),
+        "AZ" => Some("az"),
+        "KZ" => Some("kk"),
+        "UZ" => Some("uz"),
+        "KG" => Some("ky"),
+        "TM" => Some("tk"),
+        "GE" => Some("ka"),
+        "AM" => Some("hy"),
+        // Western & Central Europe
         "DE" | "AT" | "CH" | "LI" => Some("de"),
-        "FR" | "BE" | "MC" | "LU" => Some("fr"),
-        "ES" | "MX" | "AR" | "CO" | "CL" | "PE" | "UY" | "EC" | "VE" => Some("es"),
-        "IT" | "SM" => Some("it"),
-        "BR" | "PT" | "AO" | "MZ" => Some("pt"),
-        "RU" | "BY" | "KZ" => Some("ru"),
-        "UA" => Some("uk"),
-        "PL" => Some("pl"),
-        "NL" => Some("nl"),
-        "SE" => Some("sv"),
-        "SA" | "AE" | "EG" | "QA" | "KW" | "BH" | "OM" | "JO" | "LB" | "MA" | "DZ" | "TN" => {
-            Some("ar")
+        "FR" | "BE" | "MC" | "LU" | "SN" | "CI" | "CM" | "CD" | "CG" | "GA" | "BJ" | "BF"
+        | "ML" | "NE" | "TG" | "GN" | "TD" | "CF" | "MG" | "HT" | "DJ" | "KM" | "NC" | "PF" => {
+            Some("fr")
         }
-        "JP" => Some("ja"),
-        "KR" => Some("ko"),
-        "CN" | "TW" | "HK" | "MO" => Some("zh"),
-        "IN" => Some("hi"),
-        "ID" => Some("id"),
-        "VN" => Some("vi"),
+        "ES" | "MX" | "AR" | "CO" | "CL" | "PE" | "UY" | "EC" | "VE" | "BO" | "PY" | "CR"
+        | "PA" | "GT" | "HN" | "SV" | "NI" | "DO" | "CU" | "PR" | "GQ" => Some("es"),
+        "AD" => Some("ca"),
+        "IT" | "SM" | "VA" => Some("it"),
+        "BR" | "PT" | "AO" | "MZ" | "CV" | "GW" | "ST" | "TL" => Some("pt"),
+        "NL" | "SR" | "AW" | "CW" | "SX" => Some("nl"),
+        "PL" => Some("pl"),
+        "CZ" => Some("cs"),
+        "SK" => Some("sk"),
+        "HU" => Some("hu"),
+        "RO" | "MD" => Some("ro"),
+        // Northern Europe & Baltics
+        "SE" => Some("sv"),
+        "NO" | "SJ" => Some("no"),
+        "DK" | "FO" | "GL" => Some("da"),
+        "FI" | "AX" => Some("fi"),
+        "IS" => Some("is"),
+        "LT" => Some("lt"),
+        "LV" => Some("lv"),
+        "EE" => Some("et"),
+        // Eastern & Southeastern Europe
+        "RU" => Some("ru"),
+        "UA" => Some("uk"),
+        "BY" => Some("be"),
+        "BG" => Some("bg"),
+        "HR" => Some("hr"),
+        "RS" | "ME" => Some("sr"),
+        "BA" => Some("bs"),
+        "SI" => Some("sl"),
+        "MK" => Some("mk"),
+        "AL" | "XK" => Some("sq"),
         "GR" | "CY" => Some("el"),
-        "US" | "GB" | "CA" | "AU" | "NZ" | "IE" => Some("en"),
+        "MT" => Some("mt"),
+        // Middle East & North Africa
+        "SA" | "AE" | "EG" | "QA" | "KW" | "BH" | "OM" | "JO" | "LB" | "MA" | "DZ" | "TN"
+        | "IQ" | "SY" | "YE" | "LY" | "SD" | "PS" | "MR" => Some("ar"),
+        "IL" => Some("he"),
+        "IR" | "TJ" => Some("fa"),
+        "AF" => Some("ps"),
+        // South Asia
+        "IN" => Some("hi"),
+        "PK" => Some("ur"),
+        "BD" => Some("bn"),
+        "LK" => Some("si"),
+        "NP" => Some("ne"),
+        // East & Southeast Asia
+        "JP" => Some("ja"),
+        "KR" | "KP" => Some("ko"),
+        "CN" => Some("zh"),
+        "TW" | "HK" | "MO" => Some("zh-TW"),
+        "TH" => Some("th"),
+        "ID" => Some("id"),
+        "MY" | "BN" => Some("ms"),
+        "VN" => Some("vi"),
+        "PH" => Some("tl"),
+        "MM" => Some("my"),
+        "KH" => Some("km"),
+        "LA" => Some("lo"),
+        "MN" => Some("mn"),
+        // Africa
+        "ZA" | "NA" => Some("af"),
+        "KE" | "TZ" | "UG" | "RW" | "BI" => Some("sw"),
+        "ET" | "ER" => Some("am"),
+        "NG" => Some("ha"),
+        "SO" => Some("so"),
+        // English-speaking worldwide
+        "US" | "GB" | "CA" | "AU" | "NZ" | "IE" | "SG" | "JM" | "TT" | "BB" | "BS" | "BZ"
+        | "GY" | "GH" | "ZW" | "ZM" | "BW" | "MW" | "SL" | "LR" | "GM" | "MU" | "SC" | "FJ"
+        | "PG" | "SB" | "VU" | "WS" | "TO" | "AG" | "DM" | "GD" | "KN" | "LC" | "VC" | "BM"
+        | "KY" | "GI" | "MV" | "BT" => Some("en"),
         _ => None,
     }
 }
@@ -199,10 +343,14 @@ pub fn tr(key: &'static str) -> &'static str {
     lookup(key, idx).unwrap_or(key)
 }
 
-/// Order of array elements matches `LANGUAGES`:
+/// Order of array elements matches `LANGUAGES[0..20]`:
 /// 0:en, 1:tr, 2:de, 3:fr, 4:es, 5:it, 6:pt, 7:ru, 8:uk, 9:pl,
 /// 10:nl, 11:sv, 12:ar, 13:ja, 14:ko, 15:zh, 16:hi, 17:id, 18:vi, 19:el
+/// Indices 20..81 delegate to `crate::i18n_world::lookup_world`.
 fn lookup(key: &str, idx: usize) -> Option<&'static str> {
+    if idx >= 20 {
+        return crate::i18n_world::lookup_world(key, LANGUAGES[idx].code);
+    }
     let table: &[&str; 20] = match key {
         // Navigation & Chrome
         "Home" => &[
@@ -1955,6 +2103,130 @@ fn lookup(key: &str, idx: usize) -> Option<&'static str> {
             "نسخ جميع القوائم", "全プレイリストを保存", "모든 재생목록 백업", "备份全部歌单",
             "सभी प्लेलिस्ट बैकअप करें", "Cadangkan semua playlist", "Sao lưu tất cả", "Αντίγραφο όλων των λιστών",
         ],
+        "Saved accounts" => &[
+            "Saved accounts", "Kayıtlı hesaplar", "Gespeicherte Konten", "Comptes enregistrés",
+            "Cuentas guardadas", "Account salvati", "Contas salvas", "Сохранённые аккаунты",
+            "Збережені акаунти", "Zapisane konta", "Opgeslagen accounts", "Sparade konton",
+            "الحسابات المحفوظة", "保存済みアカウント", "저장된 계정", "已保存的账号",
+            "सहेजे गए खाते", "Akun tersimpan", "Tài khoản đã lưu", "Αποθηκευμένοι λογαριασμοί",
+        ],
+        "Add account" => &[
+            "Add account", "Hesap ekle", "Konto hinzufügen", "Ajouter un compte",
+            "Añadir cuenta", "Aggiungi account", "Adicionar conta", "Добавить аккаунт",
+            "Додати акаунт", "Dodaj konto", "Account toevoegen", "Lägg till konto",
+            "إضافة حساب", "アカウントを追加", "계정 추가", "添加账号",
+            "खाता जोड़ें", "Tambah akun", "Thêm tài khoản", "Προσθήκη λογαριασμού",
+        ],
+        "Switch" => &[
+            "Switch", "Geçiş yap", "Wechseln", "Changer",
+            "Cambiar", "Cambia", "Trocar", "Переключить",
+            "Перемкнути", "Przełącz", "Wisselen", "Byt",
+            "تبديل", "切替", "전환", "切换",
+            "बदलें", "Ganti", "Chuyển", "Εναλλαγή",
+        ],
+        "Remove" => &[
+            "Remove", "Kaldır", "Entfernen", "Supprimer",
+            "Quitar", "Rimuovi", "Remover", "Удалить",
+            "Видалити", "Usuń", "Verwijderen", "Ta bort",
+            "إزالة", "削除", "제거", "移除",
+            "हटाएँ", "Hapus", "Xóa", "Αφαίρεση",
+        ],
+        "Dual-language lyrics translation" => &[
+            "Dual-language lyrics translation", "Çift dil şarkı sözü çevirisi", "Zweisprachige Songtext-Übersetzung", "Traduction bilingue des paroles",
+            "Traducción bilingüe de letras", "Traduzione testi bilingue", "Tradução bilíngue de letras", "Двуязычный перевод текста",
+            "Двомовний переклад тексту", "Dwujęzyczne tłumaczenie tekstu", "Tweetalige songtekstvertaling", "Tvåspråkig textöversättning",
+            "ترجمة الكلمات بلغتين", "歌詞の2言語翻訳", "이중 언어 가사 번역", "双语歌词翻译",
+            "द्विभाषी गीत अनुवाद", "Terjemahan lirik dwibahasa", "Dịch lời bài hát song ngữ", "Δίγλωσση μετάφραση στίχων",
+        ],
+        "Translate lyrics" => &[
+            "Translate lyrics", "Şarkı sözlerini çevir", "Songtexte übersetzen", "Traduire les paroles",
+            "Traducir letras", "Traduci testi", "Traduzir letras", "Переводить текст",
+            "Перекладати текст", "Tłumacz tekst", "Songtekst vertalen", "Översätt texter",
+            "ترجمة الكلمات", "歌詞を翻訳", "가사 번역", "翻译歌词",
+            "बोल अनुवाद करें", "Terjemahkan lirik", "Dịch lời bài hát", "Μετάφραση στίχων",
+        ],
+        "Dual lyrics" => &[
+            "Dual lyrics", "Çift dil söz", "Zweisprachig", "Paroles bilingues",
+            "Letras bilingües", "Testo bilingue", "Letras bilíngues", "Двойной текст",
+            "Двомовний текст", "Dwujęzyczne", "Tweetalig", "Tvåspråkig",
+            "كلمات ثنائية", "2言語歌詞", "이중 가사", "双语歌词",
+            "द्विभाषी बोल", "Lirik ganda", "Lời song ngữ", "Δίγλωσσοι στίχοι",
+        ],
+        "Translating" => &[
+            "Translating", "Çevriliyor", "Übersetze", "Traduction",
+            "Traduciendo", "Traduzione", "Traduzindo", "Перевод",
+            "Переклад", "Tłumaczenie", "Vertalen", "Översätter",
+            "جارٍ الترجمة", "翻訳中", "번역 중", "正在翻译",
+            "अनुवाद हो रहा है", "Menerjemahkan", "Đang dịch", "Μετάφραση",
+        ],
+        "Show romanization (Romaji / Pinyin / Cyrillic)" => &[
+            "Show romanization (Romaji / Pinyin / Cyrillic)", "Okunuş göster (Romaji / Pinyin / Kiril)",
+            "Romanisierung anzeigen (Romaji / Pinyin / Kyrillisch)", "Afficher la romanisation (Romaji / Pinyin / Cyrillique)",
+            "Mostrar romanización (Romaji / Pinyin / Cirílico)", "Mostra romanizzazione (Romaji / Pinyin / Cirillico)",
+            "Mostrar romanização (Romaji / Pinyin / Cirílico)", "Показывать романизацию (Ромадзи / Пиньинь)",
+            "Показувати романізацію (Ромадзі / Піньїнь)", "Pokaż romanizację (Romaji / Pinyin)",
+            "Romanisatie tonen (Romaji / Pinyin)", "Visa romanisering (Romaji / Pinyin)",
+            "إظهار النطق اللاتيني (Romaji / Pinyin)", "ローマ字・ピンインを表示",
+            "로마자 발음 표시 (Romaji / Pinyin)", "显示罗马音 / 拼音",
+            "रोमन उच्चारण दिखाएं (Romaji / Pinyin)", "Tampilkan romanisasi (Romaji / Pinyin)",
+            "Hiện phiên âm Latinh (Romaji / Pinyin)", "Εμφάνιση μεταγραφής (Romaji / Pinyin)",
+        ],
+        "Translation language" => &[
+            "Translation language", "Çeviri dili", "Übersetzungssprache", "Langue de traduction",
+            "Idioma de traducción", "Lingua di traduzione", "Idioma de tradução", "Язык перевода",
+            "Мова перекладу", "Język tłumaczenia", "Vertaaltaal", "Översättningsspråk",
+            "لغة الترجمة", "翻訳先の言語", "번역 언어", "翻译目标语言",
+            "अनुवाद भाषा", "Bahasa terjemahan", "Ngôn ngữ dịch", "Γλώσσα μετάφρασης",
+        ],
+        "OBS / Stream Overlay" => &[
+            "OBS / Stream Overlay", "OBS / Yayın Katmanı", "OBS / Stream-Overlay", "OBS / Overlay de stream",
+            "OBS / Overlay de transmisión", "OBS / Overlay streaming", "OBS / Overlay de live", "OBS / Оверлей для стрима",
+            "OBS / Оверлей для стріму", "OBS / Nakładka stream", "OBS / Stream-overlay", "OBS / Stream-överlägg",
+            "طبقة البث OBS", "OBS / 配信オーバーレイ", "OBS / 방송 오버레이", "OBS / 直播歌词浮层",
+            "OBS / स्ट्रीम ओवरले", "OBS / Overlay Stream", "OBS / Lớp phủ stream", "OBS / Επικάλυψη ροής",
+        ],
+        "Enable OBS overlay" => &[
+            "Enable OBS overlay", "OBS katmanını aç", "OBS-Overlay aktivieren", "Activer l’overlay OBS",
+            "Activar overlay OBS", "Attiva overlay OBS", "Ativar overlay OBS", "Включить OBS-оверлей",
+            "Увімкнути OBS-оверлей", "Włącz nakładkę OBS", "OBS-overlay inschakelen", "Aktivera OBS-överlägg",
+            "تفعيل طبقة OBS", "OBS オーバーレイを有効化", "OBS 오버레이 켜기", "启用 OBS 直播浮层",
+            "OBS ओवरले चालू करें", "Aktifkan overlay OBS", "Bật lớp phủ OBS", "Ενεργοποίηση OBS overlay",
+        ],
+        "Overlay port" => &[
+            "Overlay port", "Katman portu", "Overlay-Port", "Port de l’overlay",
+            "Puerto del overlay", "Porta overlay", "Porta do overlay", "Порт оверлея",
+            "Порт оверлею", "Port nakładki", "Overlay-poort", "Överläggsport",
+            "منفذ الطبقة", "オーバーレイポート", "오버레이 포트", "本地端口",
+            "ओवरले पोर्ट", "Port overlay", "Cổng lớp phủ", "Θύρα overlay",
+        ],
+        "Overlay style" => &[
+            "Overlay style", "Katman stili", "Overlay-Stil", "Style d’overlay",
+            "Estilo de overlay", "Stile overlay", "Estilo do overlay", "Стиль оверлея",
+            "Стиль оверлею", "Styl nakładki", "Overlay-stijl", "Överläggsstil",
+            "نمط الطبقة", "オーバーレイスタイル", "오버레이 스타일", "浮层样式",
+            "ओवरले शैली", "Gaya overlay", "Kiểu lớp phủ", "Στυλ overlay",
+        ],
+        "Copy OBS URL" => &[
+            "Copy OBS URL", "OBS URL'sini kopyala", "OBS-URL kopieren", "Copier l’URL OBS",
+            "Copiar URL de OBS", "Copia URL OBS", "Copiar URL do OBS", "Копировать URL OBS",
+            "Копіювати URL OBS", "Kopiuj adres OBS", "OBS-URL kopiëren", "Kopiera OBS-URL",
+            "نسخ رابط OBS", "OBS URL をコピー", "OBS URL 복사", "复制 OBS 地址",
+            "OBS URL कॉपी करें", "Salin URL OBS", "Sao chép URL OBS", "Αντιγραφή OBS URL",
+        ],
+        "Open overlay preview" => &[
+            "Open overlay preview", "Katman önizlemesini aç", "Overlay-Vorschau öffnen", "Ouvrir l’aperçu",
+            "Abrir vista previa", "Apri anteprima overlay", "Abrir prévia", "Открыть предпросмотр",
+            "Відкрити перегляд", "Otwórz podgląd", "Voorbeeld openen", "Öppna förhandsvisning",
+            "فتح المعاينة", "プレビューを開く", "미리보기 열기", "打开浏览器预览",
+            "प्रीव्यू खोलें", "Buka pratinjau", "Mở xem trước", "Άνοιγμα προεπισκόπησης",
+        ],
+        "Filter languages…" => &[
+            "Filter languages…", "Dil ara…", "Sprachen filtern…", "Filtrer les langues…",
+            "Filtrar idiomas…", "Filtra lingue…", "Filtrar idiomas…", "Поиск языка…",
+            "Пошук мови…", "Szukaj języka…", "Talen filteren…", "Filtrera språk…",
+            "ابحث عن لغة…", "言語を検索…", "언어 검색…", "搜索语言…",
+            "भाषा खोजें…", "Cari bahasa…", "Tìm ngôn ngữ…", "Αναζήτηση γλώσσας…",
+        ],
         _ => return None,
     };
     Some(table[idx])
@@ -1965,12 +2237,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn twenty_unique_languages_cover_core_keys() {
-        assert_eq!(LANGUAGES.len(), 20);
+    fn eighty_one_unique_languages_cover_core_keys_and_world_markets() {
+        assert_eq!(LANGUAGES.len(), 81);
         let mut codes: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
         codes.sort_unstable();
         codes.dedup();
-        assert_eq!(codes.len(), 20);
+        assert_eq!(codes.len(), 81);
         for lang in LANGUAGES {
             set_lang(lang.code);
             assert_eq!(current().code, lang.code);
@@ -1988,6 +2260,9 @@ mod tests {
                 "Play",
                 "Delete playlist",
                 "Your shows",
+                "Saved accounts",
+                "Dual lyrics",
+                "OBS / Stream Overlay",
             ] {
                 assert!(!tr(key).is_empty(), "empty translation for {key} in {}", lang.code);
             }
@@ -1995,6 +2270,8 @@ mod tests {
         set_lang("tr");
         assert_eq!(tr("Settings"), "Ayarlar");
         assert_eq!(tr("Podcasts"), "Podcastler");
+        assert_eq!(tr("Saved accounts"), "Kayıtlı hesaplar");
+        assert_eq!(tr("OBS / Stream Overlay"), "OBS / Yayın Katmanı");
         assert_eq!(tr_str("PLAYLIST"), "ÇALMA LİSTESİ");
         assert_eq!(tr_str("PROFILE"), "PROFİL");
         assert_eq!(tr_str("SAVED"), "KAYDEDİLENLER");
@@ -2002,10 +2279,38 @@ mod tests {
         assert_eq!(tr_str("Other"), "Diğer");
         assert_eq!(tr_str("Your shows"), "Programların");
         assert_eq!(fmt_duration_long(2 * 3_600_000 + 15 * 60_000), "2 sa 15 dk");
+
+        // Verify world language pack lookup works directly
+        set_lang("az");
+        assert_eq!(tr("Home"), "Ana səhifə");
+        assert_eq!(tr("Saved accounts"), "Yadda saxlanılan hesablar");
+        set_lang("zh-TW");
+        assert_eq!(tr("Settings"), "設定");
+        assert_eq!(tr("Dual lyrics"), "雙語歌詞");
+
+        // Verify compound OS locale parsing
+        assert_eq!(parse_locale_tag("zh-TW"), Some("zh-TW"));
+        assert_eq!(parse_locale_tag("zh_Hant_HK.UTF-8"), Some("zh-TW"));
+        assert_eq!(parse_locale_tag("nb-NO"), Some("no"));
+        assert_eq!(parse_locale_tag("fil-PH"), Some("tl"));
+        assert_eq!(parse_locale_tag("tr-TR"), Some("tr"));
+
+        // Verify global country/market resolution across continents
         assert_eq!(lang_from_market("TR"), Some("tr"));
+        assert_eq!(lang_from_market("AZ"), Some("az"));
+        assert_eq!(lang_from_market("KZ"), Some("kk"));
         assert_eq!(lang_from_market("de"), Some("de"));
         assert_eq!(lang_from_market("JP"), Some("ja"));
+        assert_eq!(lang_from_market("TW"), Some("zh-TW"));
+        assert_eq!(lang_from_market("TH"), Some("th"));
+        assert_eq!(lang_from_market("NO"), Some("no"));
+        assert_eq!(lang_from_market("IL"), Some("he"));
+        assert_eq!(lang_from_market("IR"), Some("fa"));
+        assert_eq!(lang_from_market("NG"), Some("ha"));
+        assert_eq!(lang_from_market("KE"), Some("sw"));
+        assert_eq!(lang_from_market("ZA"), Some("af"));
         assert_eq!(lang_from_market("US"), Some("en"));
+
         assert_eq!(resolve_and_apply("tr", "US"), "tr");
         assert_eq!(spotirs_core::client::accept_language(), "tr");
         set_lang("en");

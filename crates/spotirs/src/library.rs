@@ -667,13 +667,96 @@ impl Desk {
             self.popup(ui.ctx, Menu::Logout)
         }
 
-        // --- Language (Auto + 20 languages) ---
+        // --- Multi-Account Switcher ---
+        let accounts = self.v.saved_accounts.clone();
+        let active_user = self.jobs.user.clone();
+        let acc_head = row(ui, 36.);
+        text(
+            ui,
+            sub(acc_head, 4., 0., acc_head.width() - 170., 36.),
+            &format!("{} ({})", i18n::tr("Saved accounts"), accounts.len().max(1)),
+            15.,
+            Weight::Semibold,
+            MUTED,
+        );
+        if pill(
+            ui,
+            "add-account",
+            sub(acc_head, acc_head.width() - 156., 2., 156., 32.),
+            i18n::tr("Add account"),
+            Some(Icon::Plus),
+            false,
+        ) {
+            self.v.add_account = true;
+        }
+        for acc in &accounts {
+            let is_active = !active_user.is_empty()
+                && (acc.username.eq_ignore_ascii_case(&active_user)
+                    || acc.id.eq_ignore_ascii_case(&active_user));
+            let ar = row(ui, 50.);
+            surface(ui, ar, 13., if is_active { 0.42 } else { 0.22 });
+            if is_active {
+                ui.painter()
+                    .fill(ar, theme::corner(13.), theme::accent().fade(0.10));
+            }
+            let name_lbl = if acc.display_name.trim().is_empty() {
+                &acc.username
+            } else {
+                &acc.display_name
+            };
+            let sub_lbl = if is_active {
+                format!("@{}  ·  {}", acc.username, i18n::tr("Active"))
+            } else {
+                format!("@{}", acc.username)
+            };
+            text(
+                ui,
+                sub(ar, 16., 6., (ar.width() - 200.).max(60.), 20.),
+                name_lbl,
+                14.5,
+                Weight::Semibold,
+                WHITE,
+            );
+            text(
+                ui,
+                sub(ar, 16., 26., (ar.width() - 200.).max(60.), 18.),
+                &sub_lbl,
+                12.,
+                Weight::Medium,
+                if is_active { theme::accent() } else { MUTED },
+            );
+            if !is_active {
+                if pill(
+                    ui,
+                    ("switch-acc", &acc.id),
+                    sub(ar, ar.width() - 152., 9., 104., 32.),
+                    i18n::tr("Switch"),
+                    Some(Icon::User),
+                    false,
+                ) {
+                    self.v.switch_account = Some(acc.id.clone());
+                }
+                if icon(
+                    ui,
+                    ("rm-acc", &acc.id),
+                    sub(ar, ar.width() - 42., 9., 32., 32.),
+                    Icon::Trash,
+                    i18n::tr("Remove"),
+                    false,
+                ) {
+                    let _ = login::remove_account(&acc.id);
+                    self.v.saved_accounts = login::list_accounts();
+                }
+            }
+        }
+
+        // --- Language (Auto + All World Languages) ---
         heading(ui, i18n::tr("Language"));
         let cur_lang = i18n::current();
         let is_auto = self.extra.lang.is_empty() || self.extra.lang.eq_ignore_ascii_case("auto");
         let lb = self.setting(ui, i18n::tr("Interface language"));
         let lang_label = if is_auto {
-            format!("Auto · {}", cur_lang.native)
+            format!("Auto · {} ({})", cur_lang.native, i18n::LANGUAGES.len())
         } else {
             format!("{} ({})", cur_lang.native, cur_lang.code.to_uppercase())
         };
@@ -692,20 +775,47 @@ impl Desk {
             self.v.lang_open ^= true;
         }
         if self.v.lang_open {
-            let auto_row = row(ui, 38.);
+            let auto_row = row(ui, 40.);
+            let auto_w = auto_row.width().min(260.);
             if pill(
                 ui,
                 "lang-pick-auto",
-                sub(auto_row, 0., 2., auto_row.width().min(290.), 34.),
+                sub(auto_row, 0., 3., auto_w, 34.),
                 i18n::tr("Auto (Device / Spotify)"),
                 Some(Icon::Check).filter(|_| is_auto),
                 is_auto,
             ) {
                 self.apply_language("auto");
             }
+            let search_w = (auto_row.width() - auto_w - 12.).max(140.);
+            let lr = ui.in_rect(
+                "lang-search",
+                sub(auto_row, auto_w + 12., 3., search_w, 34.),
+                |ui| {
+                    ui.add(
+                        TextEdit::new(&mut self.v.lang_query)
+                            .search()
+                            .hint(i18n::tr("Filter languages…"))
+                            .width(search_w),
+                    )
+                },
+            );
+            if lr.focused {
+                self.v.editing = true;
+            }
+            let q = self.v.lang_query.trim().to_ascii_lowercase();
+            let filtered: Vec<&i18n::LangMeta> = i18n::LANGUAGES
+                .iter()
+                .filter(|l| {
+                    q.is_empty()
+                        || l.native.to_ascii_lowercase().contains(&q)
+                        || l.english.to_ascii_lowercase().contains(&q)
+                        || l.code.to_ascii_lowercase().contains(&q)
+                })
+                .collect();
             let cols = (ui.available_width() / 168.).floor().clamp(2., 5.) as usize;
             let gap = 8.;
-            for chunk in i18n::LANGUAGES.chunks(cols) {
+            for chunk in filtered.chunks(cols) {
                 let r = row(ui, 38.);
                 let cw = (r.width() + gap) / cols as f32 - gap;
                 for (i, lang) in chunk.iter().enumerate() {
@@ -1147,7 +1257,52 @@ impl Desk {
             i18n::tr("Progressive highlight"),
             !self.extra.no_sweep,
         ) {
-            self.extra.no_sweep ^= true
+            self.extra.no_sweep ^= true;
+            self.save();
+        }
+        if self.setting_switch(
+            ui,
+            i18n::tr("Dual-language lyrics translation"),
+            self.extra.lyrics_translate,
+        ) {
+            self.extra.lyrics_translate ^= true;
+            self.save();
+        }
+        if self.extra.lyrics_translate {
+            if self.setting_switch(
+                ui,
+                i18n::tr("Show romanization (Romaji / Pinyin / Cyrillic)"),
+                self.extra.lyrics_romanize,
+            ) {
+                self.extra.lyrics_romanize ^= true;
+                self.save();
+            }
+            let tb = self.setting(ui, i18n::tr("Translation language"));
+            let tr_targets: &[(&str, &str)] = &[
+                ("auto", "Auto"),
+                ("en", "EN"),
+                ("tr", "TR"),
+                ("es", "ES"),
+                ("de", "DE"),
+                ("fr", "FR"),
+                ("ja", "JA"),
+                ("ko", "KO"),
+                ("ru", "RU"),
+            ];
+            let mut tr_sel = tr_targets
+                .iter()
+                .position(|(c, _)| self.extra.lyrics_target_lang.eq_ignore_ascii_case(c))
+                .unwrap_or(0);
+            let tr_labels: Vec<&str> = tr_targets.iter().map(|(_, l)| *l).collect();
+            if ui
+                .in_rect("lyrics-tr-lang", tb, |ui| {
+                    ui.add(Segmented::new(&mut tr_sel, &tr_labels).width(tb.width()))
+                })
+                .changed()
+            {
+                self.extra.lyrics_target_lang = tr_targets[tr_sel].0.to_string();
+                self.save();
+            }
         }
         let b = self.setting(ui, i18n::tr("Timing adjustment"));
         if icon(
@@ -1291,6 +1446,69 @@ impl Desk {
                 "Enable Last.fm or ListenBrainz to sync your listening history in real time."
             },
         );
+        heading(ui, i18n::tr("OBS / Stream Overlay"));
+        if self.setting_switch(
+            ui,
+            &format!("{} (localhost:{})", i18n::tr("Enable OBS overlay"), self.extra.obs_port),
+            self.extra.obs_enabled,
+        ) {
+            self.extra.obs_enabled ^= true;
+            self.obs.sync_config(self.extra.obs_enabled, self.extra.obs_port);
+            self.save();
+        }
+        let b = self.setting(ui, i18n::tr("Overlay port"));
+        let pr = ui.in_rect("obs-port", b, |ui| {
+            ui.add(
+                TextEdit::new(&mut self.v.obs_port_buf)
+                    .hint("9999")
+                    .width(b.width()),
+            )
+        });
+        if pr.focused {
+            self.v.editing = true;
+        }
+        if pr.changed {
+            if let Ok(port) = self.v.obs_port_buf.trim().parse::<u16>() {
+                if port >= 1024 {
+                    self.extra.obs_port = port;
+                    self.obs.sync_config(self.extra.obs_enabled, self.extra.obs_port);
+                    self.save();
+                }
+            }
+        }
+        let b = self.setting(ui, i18n::tr("Overlay style"));
+        let mut os = (self.extra.obs_style as usize).min(3);
+        let os_labels = ["Glass", "Minimal", "Vinyl", "Pill"];
+        if ui
+            .in_rect("obs-style", b, |ui| {
+                ui.add(Segmented::new(&mut os, &os_labels).width(b.width()))
+            })
+            .changed()
+        {
+            self.extra.obs_style = os as u8;
+            self.save();
+        }
+        let obs_url = self.obs.overlay_url();
+        let obs_st = self.obs.status();
+        para(
+            ui,
+            if !obs_st.is_empty() {
+                &obs_st
+            } else {
+                "Add the URL below as an OBS Browser Source (496x180, transparent background)."
+            },
+        );
+        ui.horizontal(|ui| {
+            if action(ui, i18n::tr("Copy OBS URL"), Icon::Copy, false) {
+                ui.ctx.copy_text(obs_url.clone());
+                ui.ctx.toast(Some(Icon::Check), &obs_url);
+            }
+            if action(ui, i18n::tr("Open overlay preview"), Icon::Link, false) {
+                ui.ctx
+                    .host_commands
+                    .push(rust_glass::context::HostCommand::OpenUrl(obs_url));
+            }
+        });
         heading(ui, i18n::tr("Playlist Backups"));
         ui.horizontal(|ui| {
             if action(ui, i18n::tr("Backup all playlists"), Icon::Download, false) {

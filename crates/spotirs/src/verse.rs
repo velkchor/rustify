@@ -114,28 +114,111 @@ impl Desk {
             } else {
                 TextAlign::Left
             });
-        let b = rect(a.center().x - width * 0.5, a.top(), width, a.height() - 30.);
+        let b = rect(a.center().x - width * 0.5, a.top(), width, a.height() - 34.);
         let provider = l
             .provider_display_name
             .as_deref()
             .or(l.provider.as_deref())
             .unwrap_or("Lyrics");
-        center(
-            ui,
-            rect(b.left(), b.bottom() + 4., width, 24.),
-            provider,
-            12.,
-            Weight::Medium,
-            MUTED,
-        );
+        let target_lang = self.active_lyrics_lang();
+        if self.extra.lyrics_translate && !old && self.v.lyrics_translations.needs_fetch(&song.uri, &target_lang) {
+            self.v.lyrics_translations.mark_pending(&song.uri, &target_lang);
+            let origs: Vec<String> = l.lines.iter().map(|ln| ln.words.clone()).collect();
+            self.jobs.translate_lyrics(song.uri.clone(), target_lang.clone(), origs);
+        }
+        let translated = if self.extra.lyrics_translate {
+            self.v.lyrics_translations.get(&song.uri, &target_lang).cloned()
+        } else {
+            None
+        };
+        let tr_loading = self.extra.lyrics_translate
+            && self.v.lyrics_translations.pending.contains(&(song.uri.clone(), target_lang.clone()));
+        let foot = rect(b.left(), b.bottom() + 4., width, 28.);
+        if !old {
+            let pill_lbl = if tr_loading {
+                format!("{}…", i18n::tr("Translating"))
+            } else if self.extra.lyrics_translate {
+                format!("{} · {}", i18n::tr("Dual lyrics"), target_lang.to_uppercase())
+            } else {
+                i18n::tr("Translate lyrics").to_string()
+            };
+            let pw = (ui.ctx.measure(&pill_lbl, 11.5, Weight::Semibold).x + 24.).min(width * 0.55);
+            if pill(
+                ui,
+                ("toggle-tr-lyrics", big),
+                rect(foot.right() - pw, foot.top(), pw, 26.),
+                &pill_lbl,
+                None,
+                self.extra.lyrics_translate,
+            ) {
+                self.extra.lyrics_translate ^= true;
+                self.save();
+            }
+            text(
+                ui,
+                rect(foot.left() + 6., foot.top(), (width - pw - 16.).max(40.), 26.),
+                provider,
+                12.,
+                Weight::Medium,
+                MUTED,
+            );
+        } else {
+            center(ui, foot, provider, 12., Weight::Medium, MUTED);
+        }
+        let sub_size = (size * 0.56).clamp(12., 30.);
+        let sub_style = TextStyle::new(sub_size)
+            .weight(Weight::Medium)
+            .wrap(wrap)
+            .align(if big {
+                TextAlign::Center
+            } else if l.is_rtl {
+                TextAlign::Right
+            } else {
+                TextAlign::Left
+            });
+        let rom_size = (size * 0.44).clamp(11., 22.);
+        let rom_style = TextStyle::new(rom_size)
+            .weight(Weight::Regular)
+            .wrap(wrap)
+            .align(if big {
+                TextAlign::Center
+            } else if l.is_rtl {
+                TextAlign::Right
+            } else {
+                TextAlign::Left
+            });
+        let show_rom = self.extra.lyrics_romanize;
+        let has_tr_ver: u8 = if translated.is_some() { 1 } else { 0 };
         ui.in_rect(("verse", &song.uri, big), b, |ui| {
-            let id = ui.make_id(("metric", wrap.to_bits(), size.to_bits(), l.lines.len()));
+            let id = ui.make_id((
+                "metric",
+                wrap.to_bits(),
+                size.to_bits(),
+                l.lines.len(),
+                has_tr_ver,
+                show_rom,
+                &target_lang,
+            ));
             let pad = size * 0.78;
             let heights: Rc<Vec<f32>> = ui.ctx.try_get(id).unwrap_or_else(|| {
                 let v = Rc::new(
                     l.lines
                         .iter()
-                        .map(|line| ui.layout_text(&line.words, &style).size.y.max(size) + pad)
+                        .enumerate()
+                        .map(|(idx, line)| {
+                            let mut h = ui.layout_text(&line.words, &style).size.y.max(size);
+                            if let Some(tr) = &translated {
+                                if show_rom {
+                                    if let Some(rm) = tr.romanized.get(idx).filter(|s| !s.is_empty()) {
+                                        h += ui.layout_text(rm, &rom_style).size.y + 3.;
+                                    }
+                                }
+                                if let Some(tl_line) = tr.lines.get(idx).filter(|s| !s.is_empty()) {
+                                    h += ui.layout_text(tl_line, &sub_style).size.y + 5.;
+                                }
+                            }
+                            h + pad
+                        })
                         .collect::<Vec<_>>(),
                 );
                 ui.ctx.set(id, v.clone());
@@ -200,6 +283,25 @@ impl Desk {
                             &line.words
                         };
                         let layout = ui.layout_text(text, &style);
+                        let rom_txt = translated
+                            .as_ref()
+                            .filter(|_| show_rom)
+                            .and_then(|tr| tr.romanized.get(i))
+                            .filter(|s| !s.is_empty());
+                        let tr_txt = translated
+                            .as_ref()
+                            .and_then(|tr| tr.lines.get(i))
+                            .filter(|s| !s.is_empty());
+                        let rom_layout = rom_txt.map(|s| ui.layout_text(s, &rom_style));
+                        let tr_layout = tr_txt.map(|s| ui.layout_text(s, &sub_style));
+                        let mut block_h = layout.size.y;
+                        if let Some(rl) = &rom_layout {
+                            block_h += rl.size.y + 3.;
+                        }
+                        if let Some(tl) = &tr_layout {
+                            block_h += tl.size.y + 5.;
+                        }
+                        let top_y = r.center().y - block_h * 0.5;
                         let origin = vec2(
                             if big {
                                 b.center().x
@@ -208,7 +310,7 @@ impl Desk {
                             } else {
                                 b.left() + 6.
                             },
-                            r.center().y,
+                            top_y + layout.size.y * 0.5,
                         );
                         let x = if big {
                             origin.x - layout.size.x * 0.5
@@ -217,7 +319,7 @@ impl Desk {
                         } else {
                             origin.x
                         };
-                        let at = vec2(x, r.center().y - layout.size.y * 0.5);
+                        let at = vec2(x, top_y);
                         let scale = if self.extra.reduce {
                             1.
                         } else {
@@ -280,6 +382,34 @@ impl Desk {
                         } else {
                             let color = shade.lerp(sung_col, lit.max(h * 0.50));
                             ui.painter().text_scaled(at, &layout, color, scale, origin);
+                        }
+                        let mut cur_y = top_y + layout.size.y * (1. + (scale - 1.) * 0.5);
+                        if let Some(rl) = rom_layout {
+                            cur_y += 3.;
+                            let rx = if big {
+                                origin.x - rl.size.x * 0.5
+                            } else if l.is_rtl {
+                                origin.x - rl.size.x
+                            } else {
+                                origin.x
+                            };
+                            let rcol = MUTED.fade(0.55 + lit * 0.35);
+                            ui.painter().text(vec2(rx, cur_y), &rl, rcol);
+                            cur_y += rl.size.y;
+                        }
+                        if let Some(tl) = tr_layout {
+                            cur_y += 5.;
+                            let tx = if big {
+                                origin.x - tl.size.x * 0.5
+                            } else if l.is_rtl {
+                                origin.x - tl.size.x
+                            } else {
+                                origin.x
+                            };
+                            let tcol = theme::accent()
+                                .lerp(WHITE, 0.32)
+                                .fade(0.45 + lit * 0.52);
+                            ui.painter().text(vec2(tx, cur_y), &tl, tcol);
                         }
                     }
                     ui.space(tail);

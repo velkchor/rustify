@@ -277,6 +277,24 @@ pub struct Extras {
     pub listenbrainz_enabled: bool,
     #[serde(default)]
     pub listenbrainz_token: String,
+    // --- Dual-Language Lyrics Translation ---
+    #[serde(default)]
+    pub lyrics_translate: bool,
+    #[serde(default = "default_true")]
+    pub lyrics_romanize: bool,
+    #[serde(default = "default_lang")]
+    pub lyrics_target_lang: String,
+    // --- OBS / Stream Overlay (localhost:9999) ---
+    #[serde(default)]
+    pub obs_enabled: bool,
+    #[serde(default = "default_obs_port")]
+    pub obs_port: u16,
+    /// 0 = Glass, 1 = Minimal, 2 = Vinyl, 3 = Pill
+    #[serde(default)]
+    pub obs_style: u8,
+}
+fn default_obs_port() -> u16 {
+    crate::obs_overlay::DEFAULT_OBS_PORT
 }
 fn default_lang() -> String {
     "auto".into()
@@ -367,6 +385,12 @@ impl Default for Extras {
             lastfm_session_key: String::new(),
             listenbrainz_enabled: false,
             listenbrainz_token: String::new(),
+            lyrics_translate: false,
+            lyrics_romanize: true,
+            lyrics_target_lang: default_lang(),
+            obs_enabled: false,
+            obs_port: default_obs_port(),
+            obs_style: 0,
         }
     }
 }
@@ -548,6 +572,12 @@ pub struct View {
     pub connect_switch_at: f64,
     pub podcasts_tab: usize,
     pub lang_open: bool,
+    pub lang_query: String,
+    pub saved_accounts: Vec<login::SavedAccount>,
+    pub switch_account: Option<String>,
+    pub add_account: bool,
+    pub obs_port_buf: String,
+    pub lyrics_translations: lyrics_translate::TranslationCache,
     pub offline_tracks: HashSet<String>,
     pub offline_collections: HashSet<String>,
     pub downloading: HashMap<String, (usize, usize)>,
