@@ -155,7 +155,7 @@ impl Desk {
             );
             if item.pinned {
                 ui.painter()
-                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, ACCENT)
+                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, theme::accent())
             }
             let u = match item.kind {
                 LikedSongs => LIKED,
@@ -535,7 +535,63 @@ impl Desk {
             ) {
                 self.scan()
             }
+            if let Some(first) = ts.first() {
+                if action(ui, "Edit tags", Icon::Sliders, false) {
+                    let target = self
+                        .audio
+                        .now_playing
+                        .as_ref()
+                        .filter(|t| local_files::is_local_uri(&t.uri))
+                        .unwrap_or(first);
+                    self.v.tag_editor.open(target);
+                }
+            }
         });
+        if self.v.tag_editor.editing_uri.is_some() {
+            ui.space(6.);
+            para(ui, "Local File Tag & Cover Editor (ID3 / FLAC / OGG — non-destructive)");
+            let b = self.setting(ui, "Title");
+            let r = ui.in_rect("tag-title", b, |ui| {
+                ui.add(TextEdit::new(&mut self.v.tag_editor.title).width(b.width()))
+            });
+            self.v.editing |= r.focused;
+            let b = self.setting(ui, "Artist");
+            let r = ui.in_rect("tag-artist", b, |ui| {
+                ui.add(TextEdit::new(&mut self.v.tag_editor.artist).width(b.width()))
+            });
+            self.v.editing |= r.focused;
+            let b = self.setting(ui, "Album");
+            let r = ui.in_rect("tag-album", b, |ui| {
+                ui.add(TextEdit::new(&mut self.v.tag_editor.album).width(b.width()))
+            });
+            self.v.editing |= r.focused;
+            let b = self.setting(ui, "Cover image path");
+            let r = ui.in_rect("tag-cover", b, |ui| {
+                ui.add(TextEdit::new(&mut self.v.tag_editor.cover_path).hint("C:/path/to/cover.png").width(b.width()))
+            });
+            self.v.editing |= r.focused;
+            ui.horizontal(|ui| {
+                if action(ui, "Save tags", Icon::Check, true) {
+                    match self.v.tag_editor.save_current() {
+                        Ok(()) => {
+                            if let Some(Page::Files(existing)) = self.pages.get(&Route::Files).map(AsRef::as_ref) {
+                                let mut updated = existing.clone();
+                                for trk in &mut updated {
+                                    self.v.tag_editor.apply_to(trk);
+                                }
+                                self.pages.insert(Route::Files, Arc::new(Page::Files(updated)));
+                            }
+                            ui.ctx.toast(Some(Icon::Check), "Tags saved");
+                        }
+                        Err(e) => ui.ctx.toast(Some(Icon::Warning), &e),
+                    }
+                }
+                if action(ui, "Cancel", Icon::Close, false) {
+                    self.v.tag_editor.cancel();
+                }
+            });
+            ui.space(6.);
+        }
         for (i, path) in self.prefs.local_folders.clone().iter().enumerate() {
             let a = row(ui, 36.);
             text(
@@ -1163,6 +1219,22 @@ impl Desk {
             self.extra.plain ^= true;
             self.save();
         }
+        let fb = self.setting(ui, "FPS Limit");
+        let mut fm = (self.extra.fps_mode as usize).min(3);
+        let fps_labels = ["30", "60", "144", "Unlimited"];
+        if ui
+            .in_rect("fps-mode", fb, |ui| {
+                ui.add(Segmented::new(&mut fm, &fps_labels).width(fb.width()))
+            })
+            .changed()
+        {
+            self.extra.fps_mode = fm as u8;
+            self.save();
+        }
+        if self.setting_switch(ui, "Auto Game Mode (Eco 30 FPS in fullscreen)", self.extra.game_mode_auto) {
+            self.extra.game_mode_auto ^= true;
+            self.save();
+        }
         if self.setting_switch(ui, i18n::tr("Energy saver · 30 fps"), self.extra.eco) {
             self.extra.eco ^= true;
             self.save();
@@ -1189,6 +1261,66 @@ impl Desk {
             self.jobs.outputs()
         }
         self.equalizer(ui);
+        if self.setting_switch(ui, "AutoEQ headphone profiles", self.extra.auto_eq_enabled) {
+            self.extra.auto_eq_enabled ^= true;
+            self.save();
+        }
+        let cfb = self.setting(ui, &format!("Crossfade ({}s)", self.extra.crossfade_secs));
+        let mut cf_idx = match self.extra.crossfade_secs {
+            0 => 0,
+            1..=3 => 1,
+            4..=6 => 2,
+            7..=9 => 3,
+            _ => 4,
+        };
+        let cf_labels = ["Off", "3s", "6s", "9s", "12s"];
+        if ui
+            .in_rect("crossfade", cfb, |ui| {
+                ui.add(Segmented::new(&mut cf_idx, &cf_labels).width(cfb.width()))
+            })
+            .changed()
+        {
+            self.extra.crossfade_secs = [0, 3, 6, 9, 12][cf_idx];
+            self.save();
+        }
+        if self.setting_switch(ui, "Gapless playback", self.extra.gapless) {
+            self.extra.gapless ^= true;
+            self.save();
+        }
+        if self.setting_switch(ui, "Loudness normalization (EBU R128)", self.extra.normalize_loudness) {
+            self.extra.normalize_loudness ^= true;
+            self.save();
+        }
+        if self.extra.normalize_loudness {
+            let lb = self.setting(ui, "Target loudness");
+            let mut l_idx = match self.extra.target_lufs {
+                ..=-15 => 0,
+                -14..=-12 => 1,
+                _ => 2,
+            };
+            let l_labels = ["Quiet (-16)", "Normal (-14)", "Loud (-11)"];
+            if ui
+                .in_rect("target-lufs", lb, |ui| {
+                    ui.add(Segmented::new(&mut l_idx, &l_labels).width(lb.width()))
+                })
+                .changed()
+            {
+                self.extra.target_lufs = [-16, -14, -11][l_idx];
+                self.save();
+            }
+        }
+        let sab = self.setting(ui, "Sleep timer action");
+        let mut sa_idx = (self.extra.sleep_action as usize).min(3);
+        let sa_labels = ["Pause", "Fade out", "Close app", "Sleep PC"];
+        if ui
+            .in_rect("sleep-action", sab, |ui| {
+                ui.add(Segmented::new(&mut sa_idx, &sa_labels).width(sab.width()))
+            })
+            .changed()
+        {
+            self.extra.sleep_action = sa_idx as u8;
+            self.save();
+        }
         let enabled = ui.enabled;
         if self.audio.context_uri == spotirs_core::dj::URI {
             para(ui, "DJ controls the order of this set. Your playback settings return when you play something else.");
@@ -1509,6 +1641,64 @@ impl Desk {
                     .push(rust_glass::context::HostCommand::OpenUrl(obs_url));
             }
         });
+        if self.setting_switch(
+            ui,
+            &format!("Twitch / Kick Song Request Bot (!sr) · queue {}", self.obs.sr_queue_len()),
+            self.extra.sr_enabled,
+        ) {
+            self.extra.sr_enabled ^= true;
+            self.obs.sync_sr(self.extra.sr_enabled, &self.extra.sr_blacklist);
+            self.save();
+        }
+        if self.extra.sr_enabled {
+            let blb = self.setting(ui, "SR Blacklist (comma-separated)");
+            let blr = ui.in_rect("sr-blacklist", blb, |ui| {
+                ui.add(
+                    TextEdit::new(&mut self.extra.sr_blacklist)
+                        .hint("rickroll, artist name, word")
+                        .width(blb.width()),
+                )
+            });
+            if blr.focused {
+                self.v.editing = true;
+            }
+            if blr.changed {
+                self.obs.sync_sr(self.extra.sr_enabled, &self.extra.sr_blacklist);
+                self.save();
+            }
+            para(
+                ui,
+                &format!(
+                    "Bot command URLs: http://localhost:{}/api/song   ·   http://localhost:{}/api/sr?q=...&user=...",
+                    self.extra.obs_port, self.extra.obs_port
+                ),
+            );
+        }
+        heading(ui, "Local AI Assistant (Tiny / Zero-Bloat)");
+        para(
+            ui,
+            "Built-in instant local AI is always active in the player bar orb (0 MB extra RAM). Understands TR/EN commands: çal, durdur, sonraki, geri, ses, klasörler, listeler.",
+        );
+        if self.setting_switch(ui, "Optional Ollama tiny model (127.0.0.1:11434)", self.extra.ai_ollama_enabled) {
+            self.extra.ai_ollama_enabled ^= true;
+            self.save();
+        }
+        if self.extra.ai_ollama_enabled {
+            let mb = self.setting(ui, "Ollama model");
+            let mr = ui.in_rect("ai-model", mb, |ui| {
+                ui.add(
+                    TextEdit::new(&mut self.extra.ai_ollama_model)
+                        .hint("qwen2.5:0.5b")
+                        .width(mb.width()),
+                )
+            });
+            if mr.focused {
+                self.v.editing = true;
+            }
+            if mr.changed {
+                self.save();
+            }
+        }
         heading(ui, i18n::tr("Playlist Backups"));
         ui.horizontal(|ui| {
             if action(ui, i18n::tr("Backup all playlists"), Icon::Download, false) {
@@ -1519,6 +1709,35 @@ impl Desk {
             }
             if action(ui, i18n::tr("Backups"), Icon::Folder, false) {
                 let dir = playlist_tools::backups_dir();
+                let _ = std::fs::create_dir_all(&dir);
+                native::open_folder(&dir);
+            }
+        });
+        ui.horizontal(|ui| {
+            if action(ui, "Export .spotirs-profile", Icon::Download, false) {
+                let stats_p = spotirs_core::user_data::data_dir().join("stats.json");
+                match profile_sync::export_profile(&self.extra, Some(stats_p)) {
+                    Ok(p) => {
+                        let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("profile");
+                        ui.ctx.toast(Some(Icon::Check), &format!("Exported {name}"));
+                    }
+                    Err(e) => ui.ctx.toast(Some(Icon::Warning), &e),
+                }
+            }
+            if action(ui, "Import latest .spotirs-profile", Icon::Plus, false) {
+                match profile_sync::import_latest_profile() {
+                    Ok(pkg) => {
+                        self.extra = pkg.extras;
+                        self.player.equalizer().configure(self.extra.eq_config());
+                        self.obs.sync_config(self.extra.obs_enabled, self.extra.obs_port);
+                        self.save();
+                        ui.ctx.toast(Some(Icon::Check), "Profile restored");
+                    }
+                    Err(e) => ui.ctx.toast(Some(Icon::Warning), &e),
+                }
+            }
+            if action(ui, "Profiles folder", Icon::Folder, false) {
+                let dir = profile_sync::profiles_dir();
                 let _ = std::fs::create_dir_all(&dir);
                 native::open_folder(&dir);
             }

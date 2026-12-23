@@ -142,11 +142,45 @@ impl Desk {
             } else {
                 i18n::tr("Translate lyrics").to_string()
             };
-            let pw = (ui.ctx.measure(&pill_lbl, 11.5, Weight::Semibold).x + 24.).min(width * 0.55);
+            let card_lbl = "PNG";
+            let cw = 52.;
+            let pw = (ui.ctx.measure(&pill_lbl, 11.5, Weight::Semibold).x + 24.).min((width - cw - 20.).min(width * 0.50));
+            if pill(
+                ui,
+                ("share-lyric-card", big),
+                rect(foot.right() - cw, foot.top(), cw, 26.),
+                card_lbl,
+                None,
+                false,
+            ) {
+                let start = active.unwrap_or(0);
+                let snippet: Vec<String> = l
+                    .lines
+                    .iter()
+                    .skip(start)
+                    .take(4)
+                    .map(|ln| ln.words.clone())
+                    .collect();
+                let acc = theme::color_to_u32(theme::accent());
+                match lyric_card::export_lyric_card(
+                    &song.title,
+                    &song.artist_names,
+                    &snippet,
+                    acc,
+                    None,
+                    lyric_card::CardFormat::Square,
+                ) {
+                    Ok(path) => {
+                        let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("card.png");
+                        ui.ctx.toast(Some(Icon::Check), &format!("Saved {name}"));
+                    }
+                    Err(e) => ui.ctx.toast(Some(Icon::Warning), &e),
+                }
+            }
             if pill(
                 ui,
                 ("toggle-tr-lyrics", big),
-                rect(foot.right() - pw, foot.top(), pw, 26.),
+                rect(foot.right() - cw - 6. - pw, foot.top(), pw, 26.),
                 &pill_lbl,
                 None,
                 self.extra.lyrics_translate,
@@ -156,7 +190,7 @@ impl Desk {
             }
             text(
                 ui,
-                rect(foot.left() + 6., foot.top(), (width - pw - 16.).max(40.), 26.),
+                rect(foot.left() + 6., foot.top(), (width - pw - cw - 22.).max(40.), 26.),
                 provider,
                 12.,
                 Weight::Medium,

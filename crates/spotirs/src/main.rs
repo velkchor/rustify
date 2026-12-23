@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod artist_modal;
+mod audio_enhance;
 mod chrome;
 mod connect;
 mod credits;
@@ -8,9 +9,13 @@ mod equalizer;
 mod i18n;
 mod i18n_world;
 mod instance;
+mod local_ai;
+mod lyric_card;
 mod media;
 mod model;
+mod profile_sync;
 mod stage;
+mod tag_editor;
 mod theme;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
@@ -334,13 +339,18 @@ impl App for Spotirs {
         }
     }
     fn frame_limit(&self) -> Option<Duration> {
-        Some(Duration::from_micros(
-            if self.desk.as_ref().is_some_and(|d| d.extra.eco) {
-                33333
-            } else {
-                16666
-            },
-        ))
+        let Some(d) = self.desk.as_ref() else {
+            return Some(Duration::from_micros(16666));
+        };
+        if d.extra.eco || (d.extra.game_mode_auto && d.v.game_mode_active) {
+            return Some(Duration::from_micros(33333));
+        }
+        match d.extra.fps_mode {
+            0 => Some(Duration::from_micros(33333)),  // 30 FPS
+            1 => Some(Duration::from_micros(16666)),  // 60 FPS
+            2 => Some(Duration::from_micros(6944)),   // 144 FPS
+            _ => None,                                 // Unlimited
+        }
     }
     fn host_window(&mut self, w: Arc<Window>) {
         chrome::native_frame(&w, true);

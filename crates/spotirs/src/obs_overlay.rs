@@ -1,12 +1,112 @@
 //! Localhost OBS / Twitch / Stream Overlay HTTP server (default: http://localhost:9999/overlay).
 //! Binds strictly to `127.0.0.1:<port>` with zero external web framework overhead.
 use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
 use std::sync::{Arc, RwLock};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
 pub const DEFAULT_OBS_PORT: u16 = 9999;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SongRequest {
+    pub query: String,
+    pub user: String,
+    pub priority: bool,
+}
+
+#[derive(Default)]
+pub struct SrState {
+    pub enabled: bool,
+    pub blacklist: Vec<String>,
+    pub queue: VecDeque<SongRequest>,
+    pub recent: VecDeque<SongRequest>,
+}
+
+impl SrState {
+    pub fn is_blacklisted(&self, q: &str) -> bool {
+        let lower = q.to_ascii_lowercase();
+        self.blacklist
+            .iter()
+            .map(|b| b.trim().to_ascii_lowercase())
+            .filter(|b| !b.is_empty())
+            .any(|b| lower.contains(&b))
+    }
+
+    pub fn enqueue(&mut self, req: SongRequest) -> Result<usize, &'static str> {
+        if !self.enabled {
+            return Err("Song requests are disabled.");
+        }
+        if req.query.trim().is_empty() {
+            return Err("Usage: !sr <song name or link>");
+        }
+        if self.is_blacklisted(&req.query) {
+            return Err("That song or keyword is blacklisted.");
+        }
+        if self.queue.len() >= 50 {
+            return Err("Song request queue is full.");
+        }
+        if req.priority {
+            let insert_at = self.queue.iter().position(|r| !r.priority).unwrap_or(self.queue.len());
+            self.queue.insert(insert_at, req);
+            Ok(insert_at + 1)
+        } else {
+            self.queue.push_back(req);
+            Ok(self.queue.len())
+        }
+    }
+}
+
+fn parse_query_params(raw_path: &str) -> std::collections::HashMap<String, String> {
+    let mut map = std::collections::HashMap::new();
+    let Some((_, qs)) = raw_path.split_once('?') else {
+        return map;
+    };
+    for pair in qs.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            map.insert(k.to_ascii_lowercase(), url_decode(v));
+        }
+    }
+    map
+}
+
+fn url_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'+' => {
+                out.push(b' ');
+                i += 1;
+            }
+            b'%' if i + 2 < bytes.len() => {
+                if let (Some(h), Some(l)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
+                    out.push((h << 4) | l);
+                    i += 3;
+                } else {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+            }
+            b => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct ObsNowPlaying {
@@ -28,6 +128,7 @@ pub struct ObsNowPlaying {
 
 pub struct ObsServer {
     state: Arc<RwLock<ObsNowPlaying>>,
+    sr: Arc<RwLock<SrState>>,
     status: Arc<RwLock<String>>,
     port: u16,
     enabled: bool,
@@ -38,6 +139,7 @@ impl Default for ObsServer {
     fn default() -> Self {
         Self {
             state: Arc::new(RwLock::new(ObsNowPlaying::default())),
+            sr: Arc::new(RwLock::new(SrState::default())),
             status: Arc::new(RwLock::new(String::new())),
             port: DEFAULT_OBS_PORT,
             enabled: false,
@@ -57,11 +159,35 @@ impl ObsServer {
         self.port = port;
         if enabled {
             let state = self.state.clone();
+            let sr = self.sr.clone();
             let status = self.status.clone();
             self.task = Some(tokio::spawn(async move {
-                run_server(port, state, status).await;
+                run_server(port, state, sr, status).await;
             }));
         }
+    }
+
+    pub fn sync_sr(&self, enabled: bool, blacklist_csv: &str) {
+        if let Ok(mut g) = self.sr.write() {
+            g.enabled = enabled;
+            g.blacklist = blacklist_csv
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+        }
+    }
+
+    pub fn drain_song_request(&self) -> Option<SongRequest> {
+        let mut g = self.sr.write().ok()?;
+        let req = g.queue.pop_front()?;
+        g.recent.push_front(req.clone());
+        g.recent.truncate(15);
+        Some(req)
+    }
+
+    pub fn sr_queue_len(&self) -> usize {
+        self.sr.read().map(|g| g.queue.len()).unwrap_or(0)
     }
 
     pub fn update(&self, next: ObsNowPlaying) {
@@ -101,6 +227,7 @@ impl Drop for ObsServer {
 async fn run_server(
     port: u16,
     state: Arc<RwLock<ObsNowPlaying>>,
+    sr: Arc<RwLock<SrState>>,
     status: Arc<RwLock<String>>,
 ) {
     let addr = format!("127.0.0.1:{port}");
@@ -118,15 +245,20 @@ async fn run_server(
             return;
         }
     };
-    serve_listener(listener, state).await;
+    serve_listener(listener, state, sr).await;
 }
 
-async fn serve_listener(listener: TcpListener, state: Arc<RwLock<ObsNowPlaying>>) {
+async fn serve_listener(
+    listener: TcpListener,
+    state: Arc<RwLock<ObsNowPlaying>>,
+    sr: Arc<RwLock<SrState>>,
+) {
     loop {
         let Ok((mut stream, _)) = listener.accept().await else {
             break;
         };
         let state = state.clone();
+        let sr = sr.clone();
         tokio::spawn(async move {
             let mut buf = [0u8; 2048];
             let Ok(n) = stream.read(&mut buf).await else {
@@ -149,6 +281,52 @@ async fn serve_listener(listener: TcpListener, state: Arc<RwLock<ObsNowPlaying>>
                         .map(|g| g.clone())
                         .unwrap_or_default();
                     let json = serde_json::to_string(&snap).unwrap_or_else(|_| "{}".into());
+                    ("200 OK", "application/json; charset=utf-8", json)
+                }
+                "/api/song" => {
+                    let snap = state.read().map(|g| g.clone()).unwrap_or_default();
+                    let msg = if snap.title.is_empty() {
+                        "Nothing playing right now.".to_string()
+                    } else if snap.artist.is_empty() {
+                        format!("Now playing: {}", snap.title)
+                    } else {
+                        format!("Now playing: {} — {}", snap.title, snap.artist)
+                    };
+                    ("200 OK", "text/plain; charset=utf-8", msg)
+                }
+                "/api/sr" => {
+                    let qp = parse_query_params(path);
+                    let query = qp.get("q").cloned().unwrap_or_default();
+                    let user = qp.get("user").cloned().unwrap_or_else(|| "viewer".into());
+                    let priority = qp
+                        .get("priority")
+                        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+                    let res = sr.write().ok().map(|mut g| {
+                        g.enqueue(SongRequest {
+                            query: query.clone(),
+                            user: user.clone(),
+                            priority,
+                        })
+                    });
+                    match res {
+                        Some(Ok(pos)) => {
+                            let tag = if priority { " (priority)" } else { "" };
+                            (
+                                "200 OK",
+                                "text/plain; charset=utf-8",
+                                format!("Queued #{pos}{tag}: {query} — requested by @{user}"),
+                            )
+                        }
+                        Some(Err(msg)) => ("400 Bad Request", "text/plain; charset=utf-8", msg.to_string()),
+                        None => ("500 Internal Server Error", "text/plain; charset=utf-8", "Queue unavailable".into()),
+                    }
+                }
+                "/api/sr/queue" => {
+                    let list: Vec<SongRequest> = sr
+                        .read()
+                        .map(|g| g.queue.iter().cloned().collect())
+                        .unwrap_or_default();
+                    let json = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
                     ("200 OK", "application/json; charset=utf-8", json)
                 }
                 "/" | "/overlay" | "/index.html" => (
@@ -343,7 +521,12 @@ mod tests {
             position_ms: 42_000,
             ..Default::default()
         }));
-        let server = tokio::spawn(serve_listener(listener, state));
+        let sr = Arc::new(RwLock::new(SrState {
+            enabled: true,
+            blacklist: vec!["rickroll".into()],
+            ..Default::default()
+        }));
+        let server = tokio::spawn(serve_listener(listener, state, sr));
 
         let client = reqwest::Client::new();
         let html = client
@@ -355,6 +538,29 @@ mod tests {
         let text = html.text().await.unwrap();
         assert!(text.contains("Spotirs OBS Overlay"));
         assert!(text.contains("/api/now-playing"));
+
+        let song = client
+            .get(format!("http://127.0.0.1:{port}/api/song"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(song.status(), 200);
+        assert!(song.text().await.unwrap().contains("Starboy"));
+
+        let sr_ok = client
+            .get(format!("http://127.0.0.1:{port}/api/sr?q=Daft+Punk&user=emir&priority=1"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(sr_ok.status(), 200);
+        assert!(sr_ok.text().await.unwrap().contains("priority"));
+
+        let sr_bl = client
+            .get(format!("http://127.0.0.1:{port}/api/sr?q=rickroll+remix&user=troll"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(sr_bl.status(), 400);
 
         let api = client
             .get(format!("http://127.0.0.1:{port}/api/now-playing"))

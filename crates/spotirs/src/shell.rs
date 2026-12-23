@@ -891,7 +891,7 @@ impl Desk {
                             );
                             let cover = sub(b, 6., 6., 34., 34.);
                             if item.kind == LibraryKind::Folder {
-                                ui.painter().icon(cover.center(), 24., Icon::Folder, ACCENT)
+                                ui.painter().icon(cover.center(), 24., Icon::Folder, theme::accent())
                             } else {
                                 self.cover(
                                     ui,

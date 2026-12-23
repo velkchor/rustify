@@ -3,10 +3,7 @@ use rust_glass::geometry::{lerp, smoothstep};
 use spotirs_core::dj::{self, URI};
 use std::f32::consts::TAU;
 
-const MINT: Color = Color::hex(0x19e68c);
 const ICE: Color = Color::hex(0xd2e6ff);
-const BLUE: Color = Color::hex(0x2860ba);
-const DEEP: Color = Color::hex(0x153f82);
 const PICK: &str = "Let DJ pick";
 const SUGGESTIONS: &[&str] = &[
     "Melodic techno for a morning workout",
@@ -446,6 +443,112 @@ impl Desk {
         }
         self.dj_load(ctx, false, None)
     }
+    pub fn run_local_ai(&mut self, ctx: &mut Context, prompt: String) {
+        let lib_entries: Vec<(String, String, bool)> = self
+            .library()
+            .iter()
+            .map(|i| (i.uri.clone(), i.name.clone(), i.kind == LibraryKind::Folder))
+            .collect();
+        let (now_title, now_artist) = self
+            .audio
+            .now_playing
+            .as_ref()
+            .map(|t| (t.title.clone(), t.artist_names.clone()))
+            .unwrap_or_default();
+        let ai_ctx = local_ai::AiContext {
+            now_title,
+            now_artist,
+            playing: self.audio.is_playing(),
+            volume_pct: (self.audio.volume * 100.0).round() as u8,
+            shuffle: self.audio.shuffle,
+            library: lib_entries,
+        };
+        self.dj.show_prompt(ctx.time, &prompt);
+        match local_ai::handle_prompt(&prompt, &ai_ctx) {
+            local_ai::AiAction::Reply(msg) => {
+                self.dj.show_feed(ctx.time, Feed::Line(msg));
+            }
+            local_ai::AiAction::Pause => {
+                self.pause_active();
+                self.dj.show_feed(ctx.time, Feed::Line("Duraklatıldı.".into()));
+            }
+            local_ai::AiAction::Resume => {
+                self.toggle();
+                self.dj.show_feed(ctx.time, Feed::Line("Devam ediliyor.".into()));
+            }
+            local_ai::AiAction::Next => {
+                self.skip(1);
+                self.dj.show_feed(ctx.time, Feed::Line("Sonraki parçaya geçildi.".into()));
+            }
+            local_ai::AiAction::Previous => {
+                self.skip(-1);
+                self.dj.show_feed(ctx.time, Feed::Line("Önceki parçaya geçildi.".into()));
+            }
+            local_ai::AiAction::SetVolume(pct) => {
+                self.player.set_volume((pct as f32 / 100.0).clamp(0.0, 1.0));
+                self.dj.show_feed(ctx.time, Feed::Line(format!("Ses %{pct} olarak ayarlandı.")));
+            }
+            local_ai::AiAction::AdjustVolume(delta) => {
+                let next = (self.audio.volume + delta as f32 / 100.0).clamp(0.0, 1.0);
+                self.player.set_volume(next);
+                self.dj.show_feed(
+                    ctx.time,
+                    Feed::Line(format!("Ses %{} oldu.", (next * 100.0).round() as u8)),
+                );
+            }
+            local_ai::AiAction::ToggleMute => {
+                let next = self.extra.toggle_mute(self.audio.volume);
+                self.player.set_volume(next);
+                self.dj.show_feed(
+                    ctx.time,
+                    Feed::Line(if next == 0.0 {
+                        "Sessize alındı.".into()
+                    } else {
+                        "Ses açıldı.".into()
+                    }),
+                );
+            }
+            local_ai::AiAction::ToggleShuffle => {
+                self.toggle_shuffle_active();
+                self.dj.show_feed(ctx.time, Feed::Line("Karıştır modu değiştirildi.".into()));
+            }
+            local_ai::AiAction::CycleRepeat => {
+                self.cycle_repeat_active();
+                self.dj.show_feed(ctx.time, Feed::Line("Tekrar modu değiştirildi.".into()));
+            }
+            local_ai::AiAction::PlayLibraryMatch { uri, name } => {
+                if let Some(r) = Route::link(&uri) {
+                    self.go(r);
+                    self.dj.show_feed(ctx.time, Feed::Line(format!("Açılıyor: {name}")));
+                }
+            }
+            local_ai::AiAction::OpenRoute(kind) => {
+                let route = match kind.as_str() {
+                    "stats" => Route::Stats,
+                    "settings" => Route::Settings,
+                    "downloads" => Route::Downloads,
+                    _ => Route::Podcasts,
+                };
+                self.go(route);
+                self.dj.show_feed(ctx.time, Feed::Line(format!("Açıldı: {kind}")));
+            }
+            local_ai::AiAction::SearchAndPlay(query) => {
+                let api = self.jobs.api.clone();
+                let player = self.player.clone();
+                let q = query.clone();
+                self.dj.show_feed(ctx.time, Feed::Line(format!("Aranıyor ve çalınıyor: {query}")));
+                tokio::spawn(async move {
+                    let pf = Pathfinder::new(api);
+                    if let Ok(raw) = pf.search_desktop(&q).await {
+                        let data = spotirs_core::catalog::parse_search(&raw, &q);
+                        if let Some(t) = data.tracks.into_iter().next() {
+                            player.send(PlayerCommand::PlayTrack(t));
+                        }
+                    }
+                });
+            }
+        }
+    }
     pub fn dj_button(&mut self, a: Rect) {
         self.dj.anchor = a.shrink(2.);
     }
@@ -483,11 +586,15 @@ impl Desk {
             self.dj.bounds = a;
         }
         let radius = (30. + 26. * (1. - spread)).min(size.y * 0.5);
+        let acc = theme::accent();
+        let orb_primary = acc;
+        let orb_deep = acc.lerp(Color::hex(0x0b0d14), 0.58);
+        let orb_highlight = acc.lerp(Color::WHITE, 0.45);
         let mut shapes = vec![
-            GlassShape::new(home, Corner::Capsule).tint(Some(Color::hex(0x095bb5).fade(0.88)))
+            GlassShape::new(home, Corner::Capsule).tint(Some(orb_deep.lerp(orb_primary, 0.65).fade(0.90)))
         ];
         if t > 0.001 {
-            shapes.push(GlassShape::new(a, radius).tint(Some(BLUE.fade(0.94))));
+            shapes.push(GlassShape::new(a, radius).tint(Some(orb_deep.fade(0.95))));
         }
         let fuse = 29. * smoothstep(0., 0.21, t) * (1. - smoothstep(0.49, 0.83, t));
         let mut glass = Glass::group(shapes, ctx.theme.regular).fuse(fuse);
@@ -527,8 +634,8 @@ impl Desk {
             ui.painter().gradient(
                 a,
                 radius,
-                BLUE.fade(0.66 * spread),
-                Color::hex(0x1e4f9b).fade(0.86 * spread),
+                orb_primary.lerp(orb_deep, 0.35).fade(0.66 * spread),
+                orb_deep.fade(0.88 * spread),
                 vec2(0.24, 1.),
             );
             // The content is already laid out inside the liquid; the moving glass
@@ -551,8 +658,8 @@ impl Desk {
             );
             text(
                 &mut ui,
-                sub(head, 44., 0., 86., 36.),
-                "DJ X",
+                sub(head, 44., 0., 128., 36.),
+                "Spotirs AI",
                 17.,
                 Weight::Bold,
                 WHITE,
@@ -562,7 +669,7 @@ impl Desk {
                     ui.add(
                         Toggle::new(&mut self.extra.skip_dj_speech)
                             .label("Auto-skip voice")
-                            .tint(MINT)
+                            .tint(orb_highlight)
                             .scale(0.76),
                     )
                 })
@@ -596,23 +703,19 @@ impl Desk {
                 ui.interact(id.with("closing"), a, Sense::Hover);
             }
         }
-        if self.dj_access != Some(true) {
-            return;
-        }
-        // The anchor is the topmost, stable hit on the DJ layer. This keeps
-        // rapid open/close clicks reliable throughout the liquid motion.
+        // The anchor is the topmost, stable hit on the AI/DJ layer. Always accessible for Spotirs Local AI.
         ui.enabled = true;
         ui.clip = Rect::EVERYTHING;
         ui.mask = 0;
         ui.opacity = 1.;
-        let (r, hov) = hit(&mut ui, "dj", home, "Spotify DJ");
+        let (r, hov) = hit(&mut ui, "dj", home, "Spotirs Local AI");
         let down = press(&mut ui, &r);
         let visual = home.shrink(down * 2.);
         ui.painter().gradient(
             visual,
             Corner::Capsule,
-            Color::hex(0x398dff).fade(0.36 * (1. - fuse / 29.)),
-            Color::hex(0x0350aa).fade(0.55 * (1. - fuse / 29.)),
+            orb_primary.lerp(Color::WHITE, 0.22).fade(0.42 * (1. - fuse / 29.)),
+            orb_deep.fade(0.62 * (1. - fuse / 29.)),
             vec2(0.3, 1.),
         );
         if hov > 0.002 {
@@ -793,14 +896,17 @@ impl Desk {
             && !busy
             && ui.ctx.input.key(Key::Enter)
             && ui.ctx.input.preedit.is_none();
-        ui.painter().fill(a, Corner::Capsule, DEEP.fade(0.96));
+        let acc = theme::accent();
+        let deep = acc.lerp(Color::hex(0x0b0d14), 0.62);
+        let hi = acc.lerp(Color::WHITE, 0.45);
+        ui.painter().fill(a, Corner::Capsule, deep.fade(0.96));
         let field = sub(a, 7., 9., a.width() - 61., 38.);
         let accent = ui.ctx.theme.accent;
-        ui.ctx.theme.accent = MINT;
+        ui.ctx.theme.accent = hi;
         let r = ui.in_rect("prompt", field, |ui| {
             ui.add(
                 TextEdit::new(&mut self.dj.draft)
-                    .hint("Ask DJ for music…")
+                    .hint("Ask Spotirs AI (çal, durdur, ses, klasörler)…")
                     .width(field.width()),
             )
         });
@@ -813,7 +919,7 @@ impl Desk {
             .clamp(0., 1.);
         let button = sub(a, a.width() - 47., 7., 40., 40.);
         let label = if busy {
-            "DJ is choosing music"
+            "AI is thinking"
         } else {
             "Send request"
         };
@@ -833,19 +939,21 @@ impl Desk {
             ui.painter()
                 .arc(c, 9.5, 2.4, 0., TAU, Color::white(0.16), Color::white(0.16));
             ui.painter()
-                .arc(c, 9.5, 2.4, spin, 1.85, MINT, Color::hex(0xc1e7ff));
+                .arc(c, 9.5, 2.4, spin, 1.85, hi, Color::white(0.85));
         } else {
             ui.painter()
-                .fill(b, Corner::Capsule, Color::white(0.18).lerp(MINT, t));
+                .fill(b, Corner::Capsule, Color::white(0.18).lerp(hi, t));
             ui.painter().icon(
                 b.center(),
                 21. + h * t,
                 Icon::ArrowUp,
-                Color::white(0.65).lerp(DEEP, t),
+                Color::white(0.65).lerp(deep, t),
             );
         }
         if ready && (enter || r.clicked()) {
-            self.dj_load(ui.ctx, false, Some(self.dj.draft.trim().to_owned()));
+            let prompt = self.dj.draft.trim().to_owned();
+            self.dj.draft.clear();
+            self.run_local_ai(ui.ctx, prompt);
         } else if r.hovered && (ready || busy) {
             tooltip(ui.ctx, r.id, button, label)
         }
@@ -942,7 +1050,9 @@ fn draw_thinking(ui: &mut Ui, a: Rect, now: f64, reduce: bool) {
     let width = a.width().min(252.);
     let height = (a.height() * 0.23).min(26.);
     let mut p = ui.painter();
-    for (i, color) in [Color::hex(0x69bdff), Color::hex(0x45f4ed), MINT]
+    let acc = theme::accent();
+    let palette = [acc.lerp(Color::WHITE, 0.35), acc, acc.lerp(Color::hex(0x69bdff), 0.25)];
+    for (i, color) in palette
         .into_iter()
         .enumerate()
     {
@@ -997,7 +1107,9 @@ fn jellyfish(ui: &mut Ui, c: Vec2, size: f32, time: f32, level: f32) {
     let radius = (size - width) * 0.5;
     let fold = -0.88 + 0.26 * (time * 1.65).sin() + 0.10 * (time * 2.35 + 0.6).sin();
     let swell = 0.38 + 0.22 * (time * 1.15 + 0.7).sin();
-    for (i, color) in [Color::hex(0x1e95d7), Color::hex(0x1ed7bc), MINT]
+    let acc = theme::accent();
+    let palette = [acc.lerp(Color::hex(0x0b0d14), 0.20), acc, acc.lerp(Color::WHITE, 0.38)];
+    for (i, color) in palette
         .into_iter()
         .enumerate()
     {

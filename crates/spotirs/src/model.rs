@@ -172,7 +172,7 @@ pub struct ArtistModal {
     pub opened: f64,
     pub closing_at: Option<f64>,
 }
-#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Extras {
     pub last_volume: Option<f32>,
@@ -292,6 +292,51 @@ pub struct Extras {
     /// 0 = Glass, 1 = Minimal, 2 = Vinyl, 3 = Pill
     #[serde(default)]
     pub obs_style: u8,
+    // --- Performance & FPS ---
+    /// 0 = 30 FPS, 1 = 60 FPS, 2 = 144 FPS, 3 = Unlimited (default)
+    #[serde(default = "default_fps_unlimited")]
+    pub fps_mode: u8,
+    #[serde(default = "default_true")]
+    pub game_mode_auto: bool,
+    // --- Audio Enhancements ---
+    /// Crossfade duration in seconds (0..=12, 0 = off)
+    #[serde(default)]
+    pub crossfade_secs: u8,
+    #[serde(default = "default_true")]
+    pub gapless: bool,
+    #[serde(default = "default_true")]
+    pub normalize_loudness: bool,
+    /// Target LUFS (-16 quiet, -14 normal, -11 loud)
+    #[serde(default = "default_target_lufs")]
+    pub target_lufs: i8,
+    #[serde(default = "default_true")]
+    pub auto_eq_enabled: bool,
+    // --- Sleep Timer Action ---
+    /// 0 = Pause, 1 = Fade out & Pause, 2 = Close Spotirs, 3 = Sleep PC
+    #[serde(default = "default_sleep_fade")]
+    pub sleep_action: u8,
+    // --- Twitch / Kick Song Request Bot ---
+    #[serde(default)]
+    pub sr_enabled: bool,
+    #[serde(default)]
+    pub sr_blacklist: String,
+    // --- Local AI Assistant ---
+    #[serde(default)]
+    pub ai_ollama_enabled: bool,
+    #[serde(default = "default_ai_model")]
+    pub ai_ollama_model: String,
+}
+fn default_fps_unlimited() -> u8 {
+    3
+}
+fn default_target_lufs() -> i8 {
+    -14
+}
+fn default_sleep_fade() -> u8 {
+    1
+}
+fn default_ai_model() -> String {
+    "qwen2.5:0.5b".into()
 }
 fn default_obs_port() -> u16 {
     crate::obs_overlay::DEFAULT_OBS_PORT
@@ -391,6 +436,18 @@ impl Default for Extras {
             obs_enabled: false,
             obs_port: default_obs_port(),
             obs_style: 0,
+            fps_mode: default_fps_unlimited(),
+            game_mode_auto: true,
+            crossfade_secs: 0,
+            gapless: true,
+            normalize_loudness: true,
+            target_lufs: default_target_lufs(),
+            auto_eq_enabled: true,
+            sleep_action: default_sleep_fade(),
+            sr_enabled: false,
+            sr_blacklist: String::new(),
+            ai_ollama_enabled: false,
+            ai_ollama_model: default_ai_model(),
         }
     }
 }
@@ -577,6 +634,11 @@ pub struct View {
     pub switch_account: Option<String>,
     pub add_account: bool,
     pub obs_port_buf: String,
+    pub tag_editor: tag_editor::TagEditorState,
+    pub game_mode_active: bool,
+    pub game_check_at: f64,
+    pub last_auto_eq_device: String,
+    pub sleep_fade_restore_vol: Option<f32>,
     pub lyrics_translations: lyrics_translate::TranslationCache,
     pub offline_tracks: HashSet<String>,
     pub offline_collections: HashSet<String>,

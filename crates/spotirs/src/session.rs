@@ -789,7 +789,7 @@ impl Desk {
         }
         cluster.active().map(|_| cluster.active_device_id.clone())
     }
-    fn pause_active(&mut self) {
+    pub fn pause_active(&mut self) {
         if let Some(id) = self.remote_target().map(str::to_owned) {
             self.connect.set_paused(&id, true);
         } else {
@@ -1047,19 +1047,44 @@ impl Desk {
             }
         }
     }
-    pub fn sleep_poll(&mut self, ctx: Option<&mut Context>) {
+    pub fn sleep_poll(&mut self, mut ctx: Option<&mut Context>) {
         let Some(timer) = self.v.sleep.take() else {
             return;
         };
         let mut ended = false;
         match timer {
             SleepTimer::Minutes { until, minutes } => {
-                if Instant::now() >= until {
-                    if self.audio.is_playing() {
-                        self.pause_active();
+                let now = Instant::now();
+                if now >= until {
+                    if let Some(vol) = self.v.sleep_fade_restore_vol.take() {
+                        self.player.set_volume(vol);
+                    }
+                    match self.extra.sleep_action {
+                        2 => {
+                            self.pause_active();
+                            if let Some(ref mut c) = ctx {
+                                c.host_commands.push(rust_glass::context::HostCommand::Close);
+                            }
+                        }
+                        3 => {
+                            self.pause_active();
+                            audio_enhance::sleep_pc();
+                        }
+                        _ => {
+                            if self.audio.is_playing() {
+                                self.pause_active();
+                            }
+                        }
                     }
                     ended = true;
                 } else {
+                    // Smooth fade-out during the final 15 seconds when action == Fade out & Pause (1)
+                    let rem = until.saturating_duration_since(now).as_secs_f32();
+                    if self.extra.sleep_action == 1 && rem <= 15.0 && self.audio.is_playing() {
+                        let base = *self.v.sleep_fade_restore_vol.get_or_insert(self.audio.volume);
+                        let factor = (rem / 15.0).clamp(0.05, 1.0);
+                        self.player.set_volume(base * factor);
+                    }
                     self.v.sleep = Some(SleepTimer::Minutes { until, minutes });
                 }
             }
@@ -1187,6 +1212,27 @@ impl Desk {
             return;
         }
         self.obs.sync_config(self.extra.obs_enabled, self.extra.obs_port);
+        self.obs.sync_sr(self.extra.sr_enabled, &self.extra.sr_blacklist);
+        if self.extra.sr_enabled {
+            while let Some(req) = self.obs.drain_song_request() {
+                let q = req.query.trim().to_string();
+                if let Some(r) = Route::link(&q) {
+                    self.ensure(&r);
+                } else if !q.is_empty() {
+                    let api = self.jobs.api.clone();
+                    let player = self.player.clone();
+                    tokio::spawn(async move {
+                        let pf = Pathfinder::new(api);
+                        if let Ok(raw) = pf.search_desktop(&q).await {
+                            let data = spotirs_core::catalog::parse_search(&raw, &q);
+                            if let Some(t) = data.tracks.into_iter().next() {
+                                player.send(PlayerCommand::AddToQueue(t));
+                            }
+                        }
+                    });
+                }
+            }
+        }
         if !self.extra.obs_enabled {
             return;
         }
@@ -1744,6 +1790,48 @@ impl Desk {
         self.sync_discord();
         self.sync_obs();
         self.sync_tray();
+        if self.extra.game_mode_auto && ctx.time - self.v.game_check_at > 5.0 {
+            self.v.game_check_at = ctx.time;
+            self.v.game_mode_active = audio_enhance::is_fullscreen_or_obs_active();
+        }
+        if self.extra.auto_eq_enabled {
+            if let Some(out) = self.extra.output.clone() {
+                if out != self.v.last_auto_eq_device {
+                    self.v.last_auto_eq_device = out.clone();
+                    if let Some(prof) = audio_enhance::match_auto_eq(&out) {
+                        self.extra.eq_gains = prof.basic;
+                        self.extra.eq_enabled = true;
+                        self.player.equalizer().configure(self.extra.eq_config());
+                        ctx.toast(Some(Icon::Sliders), &format!("AutoEQ · {}", prof.label));
+                    }
+                }
+            }
+        }
+        // Live Crossfade equal-power tail ramp (only active inside final crossfade window; never overrides manual slider)
+        if self.v.sleep_fade_restore_vol.is_none() && self.audio.is_playing() {
+            let cf_ms = (self.extra.crossfade_secs.min(12) as u64) * 1000;
+            let in_tail = cf_ms > 0
+                && self.audio.duration_ms > cf_ms + 2000
+                && self.audio.duration_ms.saturating_sub(self.audio.position_ms) < cf_ms;
+            if in_tail {
+                if let Some(t) = self.audio.now_playing.as_ref() {
+                    let eff = audio_enhance::effective_volume(
+                        self.prefs.volume,
+                        self.audio.position_ms,
+                        self.audio.duration_ms,
+                        self.extra.crossfade_secs,
+                        self.extra.normalize_loudness,
+                        self.extra.target_lufs,
+                        &t.title,
+                        &t.artist_names,
+                        1.0,
+                    );
+                    if (eff - self.audio.volume).abs() > 0.02 {
+                        self.player.set_volume(eff);
+                    }
+                }
+            }
+        }
         if ctx.time > 0.5 {
             self.v.snapshot_ready = true
         }
