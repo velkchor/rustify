@@ -256,16 +256,68 @@ impl StatsTracker {
     }
 
     pub fn summarize(&self, range: TimeRange) -> StatsSummary {
-        summarize_records(&self.store.records, range, now_secs())
+        summarize_records_tz(&self.store.records, range, now_secs(), local_utc_offset_secs())
     }
 }
 
+#[cfg(windows)]
+fn local_utc_offset_secs() -> i64 {
+    #[repr(C)]
+    struct SystemTimeWin {
+        year: u16,
+        month: u16,
+        dow: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        millis: u16,
+    }
+    #[repr(C)]
+    struct TimeZoneInfo {
+        bias: i32,
+        std_name: [u16; 32],
+        std_date: SystemTimeWin,
+        std_bias: i32,
+        dl_name: [u16; 32],
+        dl_date: SystemTimeWin,
+        dl_bias: i32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetTimeZoneInformation(lp_tzi: *mut TimeZoneInfo) -> u32;
+    }
+    let mut tzi: TimeZoneInfo = unsafe { std::mem::zeroed() };
+    let mode = unsafe { GetTimeZoneInformation(&mut tzi) };
+    let bias_mins = match mode {
+        2 => tzi.bias + tzi.dl_bias,
+        1 => tzi.bias + tzi.std_bias,
+        _ => tzi.bias,
+    };
+    -(bias_mins as i64) * 60
+}
+
+#[cfg(not(windows))]
+fn local_utc_offset_secs() -> i64 {
+    0
+}
+
+#[cfg(test)]
 pub fn summarize_records(records: &[PlayRecord], range: TimeRange, now: u64) -> StatsSummary {
+    summarize_records_tz(records, range, now, 0)
+}
+
+pub fn summarize_records_tz(
+    records: &[PlayRecord],
+    range: TimeRange,
+    now: u64,
+    tz_offset_secs: i64,
+) -> StatsSummary {
     let cutoff = range.cutoff_secs(now);
     let mut sum = StatsSummary::default();
     let mut artists: HashMap<String, ArtistStat> = HashMap::new();
     let mut tracks: HashMap<String, TrackStat> = HashMap::new();
-    let mut active_days: HashSet<u64> = HashSet::new();
+    let mut active_days: HashSet<i64> = HashSet::new();
     let mut earliest = u64::MAX;
 
     for r in records {
@@ -276,8 +328,9 @@ pub fn summarize_records(records: &[PlayRecord], range: TimeRange, now: u64) -> 
         let ms = r.played_ms.max(r.duration_ms);
         sum.total_ms = sum.total_ms.saturating_add(ms);
         earliest = earliest.min(r.ts_secs);
-        active_days.insert(r.ts_secs / 86_400);
-        let hour = ((r.ts_secs % 86_400) / 3600) as usize;
+        let local_ts = (r.ts_secs as i64).saturating_add(tz_offset_secs);
+        active_days.insert(local_ts.div_euclid(86_400));
+        let hour = (local_ts.rem_euclid(86_400) / 3600) as usize;
         if hour < 24 {
             sum.hourly_counts[hour] += 1;
         }
@@ -333,18 +386,21 @@ pub fn summarize_records(records: &[PlayRecord], range: TimeRange, now: u64) -> 
     top_t.truncate(15);
     sum.top_tracks = top_t;
 
-    // Listening streak ending today or yesterday
-    let today = now / 86_400;
+    // Listening streak ending today or yesterday (in local time)
+    let today = (now as i64).saturating_add(tz_offset_secs).div_euclid(86_400);
     let mut day = if active_days.contains(&today) {
-        today
-    } else if active_days.contains(&today.saturating_sub(1)) {
-        today.saturating_sub(1)
+        Some(today)
+    } else if active_days.contains(&(today - 1)) {
+        Some(today - 1)
     } else {
-        0
+        None
     };
-    while day > 0 && active_days.contains(&day) {
+    while let Some(d) = day {
+        if !active_days.contains(&d) {
+            break;
+        }
         sum.streak_days += 1;
-        day = day.saturating_sub(1);
+        day = Some(d - 1);
     }
 
     if sum.total_plays > 0 {
@@ -662,5 +718,27 @@ mod tests {
         let all = summarize_records(&recs, TimeRange::AllTime, now);
         assert_eq!(all.total_plays, 3);
         assert_eq!(all.unique_tracks, 2);
+    }
+
+    #[test]
+    fn summarize_applies_local_timezone_offset_to_hours_and_days() {
+        // 23:30 UTC -> 02:30 local in UTC+3 (+10800s)
+        let utc_ts = 1_800_055_800u64;
+        assert_eq!((utc_ts % 86_400) / 3600, 23);
+        let rec = PlayRecord {
+            ts_secs: utc_ts,
+            uri: "spotify:track:tz".into(),
+            title: "Night".into(),
+            artist: "DJ".into(),
+            artist_uri: String::new(),
+            album: String::new(),
+            art_url: String::new(),
+            duration_ms: 180_000,
+            played_ms: 180_000,
+        };
+        let sum = summarize_records_tz(&[rec], TimeRange::Daily, utc_ts + 60, 3 * 3600);
+        assert_eq!(sum.hourly_counts[2], 1);
+        assert_eq!(sum.hourly_counts[23], 0);
+        assert_eq!(sum.streak_days, 1);
     }
 }

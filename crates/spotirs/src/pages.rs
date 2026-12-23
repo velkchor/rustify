@@ -1887,11 +1887,9 @@ impl Desk {
         let summary = self.stats.summarize(stats::TimeRange::from_index(idx));
         let st = theme::live();
 
-        // 4 KPI Hero Cards
-        let cards_r = row(ui, 108.);
-        let cols = if cards_r.width() >= 620. { 4 } else { 2 };
+        // 4 KPI Hero Cards (wraps to 2x2 on narrow widths so no card is ever dropped)
+        let cols = if ui.available_width() >= 620. { 4 } else { 2 };
         let gap = 12.;
-        let cw = (cards_r.width() - gap * (cols as f32 - 1.)) / cols as f32;
         let kpis = [
             (
                 i18n::tr("Listening time"),
@@ -1929,40 +1927,41 @@ impl Desk {
                 },
             ),
         ];
-        for (i, (k_label, k_val, k_sub)) in kpis.iter().enumerate() {
-            let col = i % cols;
-            let b = sub(cards_r, col as f32 * (cw + gap), 4., cw, 98.);
-            if i >= cols {
-                continue;
+        for (row_idx, chunk) in kpis.chunks(cols).enumerate() {
+            let cards_r = row(ui, 106.);
+            let cw = (cards_r.width() - gap * (cols as f32 - 1.)) / cols as f32;
+            for (col, (k_label, k_val, k_sub)) in chunk.iter().enumerate() {
+                let i = row_idx * cols + col;
+                let b = sub(cards_r, col as f32 * (cw + gap), 4., cw, 98.);
+                surface(ui, b, 18., 0.36);
+                if i == 0 {
+                    ui.painter().fill(b, theme::corner(18.), st.accent.fade(0.12));
+                }
+                text(
+                    ui,
+                    sub(b, 16., 12., cw - 32., 18.),
+                    k_label,
+                    12.5,
+                    Weight::Semibold,
+                    MUTED,
+                );
+                text(
+                    ui,
+                    sub(b, 16., 34., cw - 32., 32.),
+                    k_val,
+                    23.,
+                    Weight::Bold,
+                    if i == 0 { st.accent } else { WHITE },
+                );
+                text(
+                    ui,
+                    sub(b, 16., 70., cw - 32., 18.),
+                    k_sub,
+                    12.,
+                    Weight::Medium,
+                    MUTED,
+                );
             }
-            surface(ui, b, 18., 0.36);
-            if i == 0 {
-                ui.painter().fill(b, theme::corner(18.), st.accent.fade(0.12));
-            }
-            text(
-                ui,
-                sub(b, 16., 12., cw - 32., 18.),
-                k_label,
-                12.5,
-                Weight::Semibold,
-                MUTED,
-            );
-            text(
-                ui,
-                sub(b, 16., 34., cw - 32., 32.),
-                k_val,
-                23.,
-                Weight::Bold,
-                if i == 0 { st.accent } else { WHITE },
-            );
-            text(
-                ui,
-                sub(b, 16., 70., cw - 32., 18.),
-                k_sub,
-                12.,
-                Weight::Medium,
-                MUTED,
-            );
         }
 
         if summary.total_plays == 0 {

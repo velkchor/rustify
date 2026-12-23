@@ -743,7 +743,7 @@ impl Desk {
         }
 
         // Aeri (ytm-rs) 30 Official Themes Live Miniature Preview Grid + Custom
-        let _ = row(ui, 26.);
+        ui.space(6.);
         let lbl_row = row(ui, 24.);
         let active_blurb = theme::active_preset(&self.extra)
             .map(|p| {

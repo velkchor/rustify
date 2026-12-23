@@ -202,6 +202,14 @@ pub fn active_line(l: &lyrics::Lyrics, ms: u64) -> Option<usize> {
     }
     l.lines.partition_point(|x| x.start_ms <= ms).checked_sub(1)
 }
+fn format_bar_context_badge(pl_name: &str, playing_from: &str, fallback_playlist: &str) -> String {
+    let clean = pl_name.trim();
+    if clean.is_empty() {
+        fallback_playlist.to_string()
+    } else {
+        format!("{playing_from} · {clean}")
+    }
+}
 impl Desk {
     pub fn progress(&mut self, ui: &mut Ui, a: Rect) {
         let duration = self.audio.duration_ms.max(1);
@@ -352,11 +360,17 @@ impl Desk {
     pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
         let audio = self.audio.clone();
         let w = a.width();
+        let h = a.height();
+        let cy = a.center().y;
+        let compact = h < 86.;
         let small = w < 930.;
         let x = a.center().x - if small { 13. } else { 0. };
         let width = (w * 0.37).clamp(267., 600.);
         let edge = x - width * 0.5;
-        let cover = sub(a, 15., 15., 64., 64.);
+        let cov_sz = if compact { 54. } else { 64. };
+        let cov_x = if compact { 16. } else { 15. };
+        let cover = rect(a.left() + cov_x, cy - cov_sz * 0.5, cov_sz, cov_sz);
+        let text_x = cov_x + cov_sz + 13.;
         if let Some(t) = &audio.now_playing {
             let old = self.v.bar_old.clone();
             let sign = self.v.bar_sign;
@@ -419,10 +433,10 @@ impl Desk {
             if hit(ui, "full", cover, "Now Playing").0.clicked() {
                 self.expand_player(ui.ctx.time)
             }
-            let tw = edge - a.left() - if small { 95. } else { 184. };
-            let title = sub(a, 92., 11., tw, 24.);
-            let ar = sub(a, 92., 36., tw, 22.);
-            let pl_rect = sub(a, 92., 59., tw, 20.);
+            let tw = (edge - a.left() - text_x - if small { 8. } else { 92. }).max(48.);
+            let title = sub(a, text_x, if compact { 8. } else { 11. }, tw, if compact { 22. } else { 24. });
+            let ar = sub(a, text_x, if compact { 30. } else { 36. }, tw, if compact { 19. } else { 22. });
+            let pl_rect = sub(a, text_x, if compact { 50. } else { 59. }, tw, 18.);
             let mut secondary = false;
             if sliding {
                 let clip = ui.clip;
@@ -524,17 +538,33 @@ impl Desk {
                                 cover.contains(p) || title.contains(p) || ar.contains(p)
                             }));
                 // Show which playlist/context the current track belongs to (clickable).
-                let ctx_info: Option<(String, String)> = if !audio.context_label.is_empty()
-                    && !audio.context_uri.is_empty()
+                let ctx_info: Option<(String, String)> = if !audio.context_uri.is_empty()
                     && audio.context_uri != t.uri
                 {
-                    Some((audio.context_uri.clone(), audio.context_label.clone()))
+                    let trimmed = audio.context_label.trim();
+                    if !trimmed.is_empty() {
+                        Some((audio.context_uri.clone(), trimmed.to_string()))
+                    } else {
+                        self.playlists_for_track(&t.uri)
+                            .into_iter()
+                            .find(|(_, n)| !n.trim().is_empty())
+                            .or_else(|| Some((audio.context_uri.clone(), String::new())))
+                    }
                 } else {
                     self.playlists_for_track(&t.uri).into_iter().next()
                 };
                 if let Some((pl_uri, pl_name)) = ctx_info {
-                    let badge = format!("{} · {}", i18n::tr("Playing from"), pl_name);
-                    let (pr, ph) = hit(ui, "bar-ctx", pl_rect, &pl_name);
+                    let badge = format_bar_context_badge(
+                        &pl_name,
+                        i18n::tr("Playing from"),
+                        i18n::tr("Playlist"),
+                    );
+                    let tip = if pl_name.trim().is_empty() {
+                        i18n::tr("Playlist")
+                    } else {
+                        &pl_name
+                    };
+                    let (pr, ph) = hit(ui, "bar-ctx", pl_rect, tip);
                     text(
                         ui,
                         pl_rect,
@@ -557,7 +587,7 @@ impl Desk {
                 if icon(
                     ui,
                     "bar-dl",
-                    rect(edge - 84., a.top() + 28., 36., 36.),
+                    rect(edge - 84., cy - 18., 36., 36.),
                     if dl { Icon::Check } else { Icon::Download },
                     if dl {
                         i18n::tr("Downloaded")
@@ -576,7 +606,7 @@ impl Desk {
                 if icon(
                     ui,
                     "fav",
-                    rect(edge - 44., a.top() + 28., 38., 38.),
+                    rect(edge - 44., cy - 19., 38., 38.),
                     Icon::Heart,
                     i18n::tr("Like"),
                     self.saved(&t.uri),
@@ -589,10 +619,10 @@ impl Desk {
             }
         } else {
             self.cover(ui, cover, &ImageSet::default(), false, Icon::Heart);
-            let tw = edge - a.left() - 94.;
+            let tw = (edge - a.left() - text_x - 4.).max(48.);
             text(
                 ui,
-                sub(a, 92., 17., tw, 28.),
+                sub(a, text_x, if compact { 14. } else { 17. }, tw, 26.),
                 i18n::tr("Liked Songs"),
                 16.,
                 Weight::Semibold,
@@ -600,7 +630,7 @@ impl Desk {
             );
             text(
                 ui,
-                sub(a, 92., 45., tw, 26.),
+                sub(a, text_x, if compact { 40. } else { 45. }, tw, 24.),
                 i18n::tr("Ready to play"),
                 14.,
                 Weight::Regular,
@@ -610,16 +640,19 @@ impl Desk {
                 self.go(Route::item(LIKED))
             }
         }
-        let y = a.top() + 11.;
+        let play_sz = if compact { 38. } else { 44. };
+        let y = a.top() + if compact { 6. } else { 11. };
         if play(
             ui,
             "play",
-            rect(x - 22., y, 44., 44.),
+            rect(x - play_sz * 0.5, y, play_sz, play_sz),
             audio.is_playing(),
             audio.audio_loading || self.v.pending_play.is_some(),
         ) {
             self.toggle()
         }
+        let btn_sz = if compact { 34. } else { 38. };
+        let btn_y = y + (play_sz - btn_sz) * 0.5;
         for (dx, i, s, on) in [
             (-110., Icon::Shuffle, "Shuffle", audio.shuffle),
             (-57., Icon::Backward, "Previous", false),
@@ -646,7 +679,7 @@ impl Desk {
                     && icon(
                         ui,
                         "skip-dj",
-                        rect(x + dx - 19., y + 3., 38., 38.),
+                        rect(x + dx - btn_sz * 0.5, btn_y, btn_sz, btn_sz),
                         Icon::Music,
                         "Skip speech",
                         false,
@@ -656,7 +689,14 @@ impl Desk {
                 }
                 continue;
             }
-            if icon(ui, s, rect(x + dx - 19., y + 3., 38., 38.), i, i18n::tr(s), on) {
+            if icon(
+                ui,
+                s,
+                rect(x + dx - btn_sz * 0.5, btn_y, btn_sz, btn_sz),
+                i,
+                i18n::tr(s),
+                on,
+            ) {
                 match i {
                     Icon::Shuffle => self.toggle_shuffle_active(),
                     Icon::Backward => self.skip(-1),
@@ -665,7 +705,8 @@ impl Desk {
                 }
             }
         }
-        self.progress(ui, rect(edge, a.top() + 55., width, 32.));
+        let prog_y = a.top() + if compact { 44. } else { 55. };
+        self.progress(ui, rect(edge, prog_y, width, 32.));
         let right = a.right() - 14.;
         let start = x + width * 0.5 + 5.;
         let step = if small { 32. } else { 37. };
@@ -673,8 +714,8 @@ impl Desk {
         let mut xx = right - step * n;
         let vol = (xx - start - 50.).clamp(34., 193.);
         let start = xx - 6. - vol;
-        self.dj_button(rect(start - 43., a.center().y - 19., 38., 38.));
-        self.volume(ui, rect(start, a.top() + 30., vol, 34.));
+        self.dj_button(rect(start - 43., cy - 19., 38., 38.));
+        self.volume(ui, rect(start, cy - 17., vol, 34.));
         for (i, s, on) in [
             (
                 Icon::TrackDetails,
@@ -733,7 +774,7 @@ impl Desk {
             .presence(pane_t)
             .order(Order::Window)
             .padding(17.)
-            .corner(28.)
+            .corner(theme::panel_corner(28.))
             .show(ctx, |ui| {
                 ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                 let b = row(ui, 40.);
@@ -1019,5 +1060,20 @@ mod tests {
         assert_eq!(m.available, Some(true));
         assert_eq!(m.frames.len(), 1);
         assert!(m.video_due(20.));
+    }
+    #[test]
+    fn bar_context_badge_never_leaves_trailing_dot_on_blank_names() {
+        assert_eq!(
+            format_bar_context_badge("   ", "Çalma listesi", "Çalma listesi"),
+            "Çalma listesi"
+        );
+        assert_eq!(
+            format_bar_context_badge("", "Playing from", "Playlist"),
+            "Playlist"
+        );
+        assert_eq!(
+            format_bar_context_badge("  Chill Mix ", "Playing from", "Playlist"),
+            "Playing from · Chill Mix"
+        );
     }
 }

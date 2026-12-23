@@ -163,6 +163,7 @@ fn draw_text(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color,
     if s.is_empty() || a.width() < 4. || !a.intersects(&ui.clip) {
         return;
     }
+    let size = theme::scaled_font(size);
     let style = TextStyle::new(size).weight(weight);
     let s = s.lines().next().unwrap_or("");
     let mut l = ui.layout_text(s, &style);
@@ -525,7 +526,11 @@ pub fn heading(ui: &mut Ui, s: &str) {
 }
 pub fn para(ui: &mut Ui, s: &str) {
     if !s.is_empty() {
-        ui.styled_text(s, TextStyle::new(14.).wrap(ui.available_width()), MUTED);
+        ui.styled_text(
+            s,
+            TextStyle::new(theme::scaled_font(14.)).wrap(ui.available_width()),
+            MUTED,
+        );
     }
 }
 pub fn hit(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (Response, f32) {

@@ -182,24 +182,19 @@ impl Desk {
         let wide_sw = (w * 0.184).clamp(216., 284.);
         let sw = wide_sw + (68. - wide_sw) * fold;
         let narrow = fold > 0.5;
-        let (bar, bar_corner) = match style.player_style {
-            // Docked full-width bar
-            1 => (rect(0., h - 94., w, 94.), 0.),
-            // Compact floating pill
+        let bar_corner = theme::bar_corner(style.player_style);
+        let bar = match style.player_style {
+            // Docked edge-to-edge bottom bar
+            1 => rect(0., h - 90., w, 90.),
+            // Compact floating capsule bar
             2 => {
-                let bw = (w - 96.).clamp(520., 1180.);
-                (
-                    rect((w - bw) * 0.5, h - 98., bw, 86.),
-                    theme::corner(style.bar_radius.min(28.)),
-                )
+                let bw = (w - 136.).clamp(600., 1080.).min(w - 32.);
+                rect((w - bw) * 0.5, h - 94., bw, 78.)
             }
-            // Floating Glass (default)
+            // Floating Glass dock (default)
             _ => {
                 let bw = (w - 32.).min(1610.);
-                (
-                    rect((w - bw) * 0.5, h - 108., bw, 94.),
-                    theme::corner(style.bar_radius.max(6.)),
-                )
+                rect((w - bw) * 0.5, h - 108., bw, 94.)
             }
         };
         let pane = ctx
@@ -322,24 +317,23 @@ impl Desk {
                     self.v.loading_done = None
                 }
             }
-            let side_corner = theme::corner(style.card_radius.max(6.) + 8.);
+            let side_corner = theme::panel_corner(22.);
             Panel::new("sidebar", side)
                 .presence(chrome)
                 .padding(11.)
                 .corner(side_corner)
                 .show(ctx, |ui| {
-                    let a = if style.sidebar_solid {
-                        style.sidebar_alpha.max(0.76)
-                    } else {
-                        (style.sidebar_alpha * 0.65).clamp(0.10, 0.68)
-                    };
+                    let a = theme::sidebar_fill_alpha();
+                    let border_mul = if style.surface_style == 3 { 2.0 } else { 1.0 };
                     let mut p = ui.painter();
                     p.fill(side, side_corner, style.sidebar_tint.fade(a));
                     p.stroke(
                         side,
                         side_corner,
                         1.,
-                        style.border_tint.fade(style.border_alpha.clamp(0.08, 0.42)),
+                        style
+                            .border_tint
+                            .fade((style.border_alpha * border_mul).clamp(0.08, 0.55)),
                     );
                     drop(p);
                     self.side(ui, narrow)
@@ -365,17 +359,20 @@ impl Desk {
             .padding(0.)
             .corner(bar_corner)
             .show(ctx, |ui| {
+                let tint = style.bar_color.unwrap_or(style.surface_tint);
+                let fill_a = theme::bar_fill_alpha();
+                let border_mul = if style.surface_style == 3 { 2.0 } else { 1.1 };
+                let border_col = style
+                    .border_tint
+                    .fade((style.border_alpha * border_mul).clamp(0.10, 0.58));
                 let mut p = ui.painter();
-                if let Some(bc) = style.bar_color {
-                    let a = (style.bar_alpha * 0.78).clamp(0.12, 0.90);
-                    p.fill(bar, bar_corner, bc.fade(a));
+                p.fill(bar, bar_corner, tint.fade(fill_a));
+                if style.player_style == 1 {
+                    // Docked bar: crisp top hairline only (no off-screen side/bottom borders).
+                    p.fill(rect(bar.left(), bar.top(), bar.width(), 1.), 0., border_col);
+                } else {
+                    p.stroke(bar, bar_corner, 1., border_col);
                 }
-                p.stroke(
-                    bar,
-                    bar_corner,
-                    1.,
-                    style.border_tint.fade((style.border_alpha * 1.1).clamp(0.10, 0.45)),
-                );
                 drop(p);
                 self.bar(ui, bar)
             });
@@ -447,7 +444,7 @@ impl Desk {
             .presence(t)
             .order(Order::Window)
             .padding(pad)
-            .corner(26.)
+            .corner(theme::panel_corner(26.))
             .show(ctx, |ui| {
                 ui.opacity *= t;
                 ui.spacing = 6.;

@@ -1208,7 +1208,10 @@ pub struct LiveStyle {
     pub lyric_scale: f32,
     pub light: bool,
     pub surface_style: u8,   // 0 Glass, 1 Frosted, 2 Flat, 3 High Contrast
+    pub glass_opacity: f32,  // 0.04..=0.70 user slider
+    pub corner_style: u8,    // 0 Sharp, 1 Balanced, 2 Round
     pub corner_scale: f32,   // 0.45 Sharp, 1.0 Balanced, 1.35 Round
+    pub font_scale: f32,     // 0.90 Compact, 1.0 Normal, 1.12 Large
     pub glow_intensity: f32, // 0.0..=1.0
     pub wallpaper_dim: f32,  // 0.20..=0.92
     pub window_style: u8,    // 0 macOS Right, 1 macOS Left, 2 Windows Right
@@ -1250,7 +1253,10 @@ impl Default for LiveStyle {
             lyric_scale: p.lyric_scale,
             light: p.light,
             surface_style: 0,
+            glass_opacity: 0.22,
+            corner_style: 1,
             corner_scale: 1.0,
+            font_scale: 1.0,
             glow_intensity: 0.46,
             wallpaper_dim: 0.54,
             window_style: 0,
@@ -1301,9 +1307,91 @@ pub fn text_faint() -> Color {
 
 pub fn corner(base: f32) -> f32 {
     let s = live();
-    // Blend the theme's card geometry factor with the user's corner_scale override.
-    let theme_factor = (s.card_radius / 14.0).clamp(0.45, 1.45);
-    (base * theme_factor * s.corner_scale).clamp(3.0, 42.0)
+    match s.corner_style {
+        // Sharp: user explicitly wants crisp corners across every theme.
+        0 => (base * 0.42).clamp(3.0, 14.0),
+        // Round: user explicitly wants soft rounded corners without theme double-shrinking.
+        2 => (base * 1.32).clamp(8.0, 42.0),
+        // Balanced: blend active theme geometry gently with requested base radius.
+        _ => {
+            let theme_factor = (s.card_radius / 14.0).clamp(0.70, 1.30);
+            (base * theme_factor).clamp(4.0, 36.0)
+        }
+    }
+}
+
+/// Player bar corner radius obeying both `player_style` (Floating / Docked / Compact)
+/// and user's `corner_style` (Sharp / Balanced / Round) without double-scaling sharp themes.
+pub fn bar_corner(player_style: u8) -> f32 {
+    let s = live();
+    match player_style {
+        // Docked full-width bottom bar is always flush with window bottom edge.
+        1 => 0.0,
+        // Compact centered floating pill (78px tall -> 39px is a true capsule).
+        2 => match s.corner_style {
+            0 => 10.0,
+            2 => 39.0,
+            _ => s.bar_radius.clamp(20.0, 30.0),
+        },
+        // Floating glass dock (94px tall).
+        _ => match s.corner_style {
+            0 => 10.0,
+            2 => 38.0,
+            _ => s.bar_radius.clamp(16.0, 30.0),
+        },
+    }
+}
+
+/// Major panel corner radius (sidebar, drawer, search popover).
+pub fn panel_corner(base: f32) -> f32 {
+    let s = live();
+    match s.corner_style {
+        0 => 10.0,
+        2 => (base + 8.0).clamp(24.0, 36.0),
+        _ => {
+            let theme_factor = (s.card_radius / 14.0).clamp(0.75, 1.25);
+            (base * theme_factor).clamp(12.0, 30.0)
+        }
+    }
+}
+
+/// Player bar tint opacity combining user's `surface_style` + `glass_opacity` with active theme `bar_alpha`.
+pub fn bar_fill_alpha() -> f32 {
+    let s = live();
+    let op = s.glass_opacity.clamp(0.04, 0.70);
+    let theme_w = 0.45 + s.bar_alpha.clamp(0.15, 0.95) * 0.55;
+    match s.surface_style {
+        // Liquid Glass: translucent tint so live glass blur & opacity slider visibly breathe.
+        0 => (op * theme_w).clamp(0.06, 0.58),
+        // Frosted: deeper translucent frosted veil.
+        1 => ((op + 0.14) * theme_w).clamp(0.18, 0.74),
+        // Flat: clean opaque matte deck.
+        2 => (0.74 + op * 0.30).max(s.bar_alpha * 0.85).clamp(0.76, 0.95),
+        // High Contrast: solid high-legibility surface.
+        _ => 0.92,
+    }
+}
+
+/// Sidebar tint opacity combining user's `surface_style` + `glass_opacity` with active theme `sidebar_alpha`.
+pub fn sidebar_fill_alpha() -> f32 {
+    let s = live();
+    let op = s.glass_opacity.clamp(0.04, 0.70);
+    let base = if s.sidebar_solid {
+        (s.sidebar_alpha * 0.65).clamp(0.35, 0.80)
+    } else {
+        (s.sidebar_alpha * 0.50).clamp(0.14, 0.55)
+    };
+    match s.surface_style {
+        0 => (op * 0.85 + base * 0.38).clamp(0.06, 0.62),
+        1 => (op * 0.95 + base * 0.52 + 0.10).clamp(0.20, 0.78),
+        2 => (0.76 + op * 0.25).max(s.sidebar_alpha * 0.85).clamp(0.76, 0.95),
+        _ => 0.92,
+    }
+}
+
+/// Scales UI typography sizes according to the user's Font size setting (Compact / Normal / Large).
+pub fn scaled_font(size: f32) -> f32 {
+    (size * live().font_scale).clamp(9.5, 96.0)
 }
 
 pub fn pill_corner() -> Corner {
@@ -1377,9 +1465,15 @@ pub fn compute_with_cover(extra: &Extras, cover_color: Option<u32>) -> LiveStyle
             .unwrap_or_else(|| color_from_u32(extra.custom_accent))
     };
 
-    let corner_scale = match extra.corner_style {
+    let corner_style = extra.corner_style.min(2);
+    let corner_scale = match corner_style {
         0 => 0.45,
         2 => 1.35,
+        _ => 1.0,
+    };
+    let font_scale = match extra.font_scale {
+        0 => 0.90,
+        2 => 1.12,
         _ => 1.0,
     };
 
@@ -1417,7 +1511,10 @@ pub fn compute_with_cover(extra: &Extras, cover_color: Option<u32>) -> LiveStyle
         lyric_scale: p.lyric_scale,
         light,
         surface_style: extra.surface_style.min(3),
+        glass_opacity: extra.glass_opacity.clamp(0.04, 0.70),
+        corner_style,
         corner_scale,
+        font_scale,
         glow_intensity: extra.glow_intensity.clamp(0.0, 1.0),
         wallpaper_dim: effective_dim,
         window_style: extra.window_style.min(2),
@@ -1518,5 +1615,60 @@ mod tests {
         e.accent_preset = ACCENT_PRESETS.len() as u8;
         e.custom_accent = 0xff3366;
         assert_eq!(color_to_u32(compute(&e).accent), 0xff3366);
+    }
+
+    #[test]
+    fn player_bar_customization_respects_user_controls_on_sharp_opaque_themes() {
+        // Reproduce Emir's screenshot: Spotifont (card_radius=8, bar_radius=10, bar_alpha=0.92)
+        // with Corner roundness = Round (2) and Player bar style = Floating (0).
+        let sp_idx = THEME_PRESETS.iter().position(|p| p.id == "spotifont").unwrap();
+        let mut e = Extras::default();
+        e.theme_preset = sp_idx as u8;
+        e.corner_style = 2; // Round
+        e.player_style = 0; // Floating
+        let style = compute(&e);
+        LIVE.with(|c| c.set(style));
+        let floating_round_r = bar_corner(style.player_style);
+        assert!(
+            floating_round_r >= 34.0,
+            "Round Floating player bar on Spotifont should be clearly rounded, got {floating_round_r}px"
+        );
+
+        // Sharp Floating -> crisp corner
+        e.corner_style = 0;
+        LIVE.with(|c| c.set(compute(&e)));
+        assert!(bar_corner(0) <= 12.0);
+
+        // Docked -> always 0.0 regardless of corner_style
+        e.corner_style = 2;
+        LIVE.with(|c| c.set(compute(&e)));
+        assert_eq!(bar_corner(1), 0.0);
+
+        // Compact + Round -> full capsule pill (39px for 78px bar)
+        assert!(bar_corner(2) >= 36.0);
+
+        // Glass opacity & Surface style visibly affect bar_fill_alpha even on opaque themes
+        e.surface_style = 0; // Liquid Glass
+        e.glass_opacity = 0.08;
+        LIVE.with(|c| c.set(compute(&e)));
+        let low_glass = bar_fill_alpha();
+        e.glass_opacity = 0.60;
+        LIVE.with(|c| c.set(compute(&e)));
+        let high_glass = bar_fill_alpha();
+        assert!(
+            high_glass - low_glass > 0.25,
+            "glass_opacity slider must visibly change player bar opacity: {low_glass} vs {high_glass}"
+        );
+        e.surface_style = 2; // Flat
+        LIVE.with(|c| c.set(compute(&e)));
+        assert!(bar_fill_alpha() >= 0.76);
+
+        // Font scale actually scales typography
+        e.font_scale = 0;
+        LIVE.with(|c| c.set(compute(&e)));
+        assert!(scaled_font(15.0) < 14.0);
+        e.font_scale = 2;
+        LIVE.with(|c| c.set(compute(&e)));
+        assert!(scaled_font(15.0) > 16.5);
     }
 }

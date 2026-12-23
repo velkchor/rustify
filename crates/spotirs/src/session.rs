@@ -381,6 +381,7 @@ impl Desk {
         self.jobs.backup_all_playlists(items);
     }
     pub fn index_playlist_tracks(&mut self, uri: &str, title: &str, track_uris: &[String]) {
+        let title = title.trim();
         if uri.is_empty() || title.is_empty() {
             return;
         }
