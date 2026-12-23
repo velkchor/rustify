@@ -15,13 +15,15 @@
       <li>Instant Wrapped local listening statistics with Last.fm and ListenBrainz scrobbling</li>
       <li>Playlist Deduplicator and local JSON / M3U8 / CSV backup and restore</li>
       <li>12-band Pro Equalizer with live spectrum analyzer and 7 DSP effects</li>
-      <li>Offline track and playlist downloads plus 20 languages with auto-detection</li>
+      <li>Multi-account switcher, dual-language lyrics translation, and OBS stream overlay (localhost:9999)</li>
+      <li>Offline track and playlist downloads plus 81 world languages with auto-detection</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.velkchor.Spotirs.desktop</launchable>
   <url type="homepage">https://github.com/velkchor/spotirs</url>
   <url type="bugtracker">https://github.com/velkchor/spotirs/issues</url>
   <releases>
+    <release version="0.3.0" date="2026-12-23"/>
     <release version="0.2.1" date="2026-12-23"/>
   </releases>
   <content_rating type="oars-1.1"/>

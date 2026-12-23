@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
 PackageIdentifier: velkchor.Spotirs
-PackageVersion: 0.2.1
+PackageVersion: 0.3.0
 PackageLocale: en-US
 Publisher: velkchor
 PublisherUrl: https://github.com/velkchor
@@ -15,7 +15,8 @@ Description: >-
   Spotirs is an independent, zero-Electron Spotify desktop client written in Rust with a custom
   Ogg Vorbis/FLAC audio engine, 60 FPS wgpu Liquid Glass GPU UI, 30 Aeri themes, Instant Wrapped
   local listening statistics, Last.fm & ListenBrainz scrobbling, playlist deduplicator and
-  JSON/M3U8/CSV backup/restore, 12-band Pro Equalizer, offline downloads, and 20 languages.
+  JSON/M3U8/CSV backup/restore, 12-band Pro Equalizer, multi-account switcher, dual-language
+  lyrics translation, OBS overlay (localhost:9999), offline downloads, and 81 world languages.
 Moniker: spotirs
 Tags:
   - spotify
@@ -26,6 +27,6 @@ Tags:
   - scrobbling
   - lastfm
   - listenbrainz
-ReleaseNotesUrl: https://github.com/velkchor/spotirs/releases/tag/v0.2.1
+ReleaseNotesUrl: https://github.com/velkchor/spotirs/releases/tag/v0.3.0
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
