@@ -320,11 +320,9 @@ pub struct Extras {
     pub sr_enabled: bool,
     #[serde(default)]
     pub sr_blacklist: String,
-    // --- Local AI Assistant ---
+    // --- Concerts & Taste Match ---
     #[serde(default)]
-    pub ai_ollama_enabled: bool,
-    #[serde(default = "default_ai_model")]
-    pub ai_ollama_model: String,
+    pub concert_city: String,
 }
 fn default_fps_unlimited() -> u8 {
     3
@@ -334,9 +332,6 @@ fn default_target_lufs() -> i8 {
 }
 fn default_sleep_fade() -> u8 {
     1
-}
-fn default_ai_model() -> String {
-    "qwen2.5:0.5b".into()
 }
 fn default_obs_port() -> u16 {
     crate::obs_overlay::DEFAULT_OBS_PORT
@@ -446,8 +441,7 @@ impl Default for Extras {
             sleep_action: default_sleep_fade(),
             sr_enabled: false,
             sr_blacklist: String::new(),
-            ai_ollama_enabled: false,
-            ai_ollama_model: default_ai_model(),
+            concert_city: String::new(),
         }
     }
 }
@@ -639,6 +633,11 @@ pub struct View {
     pub game_check_at: f64,
     pub last_auto_eq_device: String,
     pub sleep_fade_restore_vol: Option<f32>,
+    pub private_session_until: Option<std::time::Instant>,
+    pub private_menu_open: bool,
+    pub selected_tracks: HashSet<String>,
+    pub taste_match_input: String,
+    pub ai_memory: local_ai::AiMemory,
     pub lyrics_translations: lyrics_translate::TranslationCache,
     pub offline_tracks: HashSet<String>,
     pub offline_collections: HashSet<String>,

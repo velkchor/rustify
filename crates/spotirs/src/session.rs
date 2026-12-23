@@ -212,6 +212,7 @@ impl Desk {
                 stats_range: 2,
                 saved_accounts,
                 obs_port_buf,
+                ai_memory: local_ai::AiMemory::load(),
                 ..View::default()
             },
         };
@@ -1151,8 +1152,19 @@ impl Desk {
         }
         self.scan()
     }
+    pub fn is_private_session(&self) -> bool {
+        self.v
+            .private_session_until
+            .is_some_and(|u| std::time::Instant::now() < u)
+    }
     pub fn sync_discord(&mut self) {
-        if !self.extra.discord {
+        if !self.extra.discord || self.is_private_session() {
+            if self.is_private_session() {
+                if let Some(p) = &self.presence {
+                    p.clear();
+                }
+                self.v.last_presence = None;
+            }
             return;
         }
         let Some(p) = &self.presence else { return };

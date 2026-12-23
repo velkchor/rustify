@@ -1778,9 +1778,20 @@ impl Desk {
         } else {
             Vec::new()
         };
-        let r = row(ui, 36.);
+        // Full-width flow layout so buttons never clip/truncate in any language (fixes screenshot 7).
+        let mut r = row(ui, 36.);
         let mut x = r.left();
         let gap = 8.;
+        let mut place = |ui: &mut Ui, label: &str, extra: f32| -> Rect {
+            let w = ui.ctx.measure(label, 13., Weight::Semibold).x + extra;
+            if x > r.left() && x + w > r.right() {
+                r = row(ui, 36.);
+                x = r.left();
+            }
+            let b = rect(x, r.top() + 2., w.min(r.width()), 32.);
+            x += w + gap;
+            b
+        };
         if !liked && l.owner == "You" {
             let label = if self.v.dedup_busy {
                 i18n::tr("Cleaning duplicates").to_string()
@@ -1789,8 +1800,7 @@ impl Desk {
             } else {
                 format!("{} ({})", i18n::tr("Clean duplicates"), dupes.len())
             };
-            let w = (ui.ctx.measure(&label, 13.5, Weight::Semibold).x + 42.).min(r.width() * 0.45);
-            let b = rect(x, r.top() + 2., w, 32.);
+            let b = place(ui, &label, 42.);
             if pill(
                 ui,
                 ("dedup", &l.uri),
@@ -1802,7 +1812,6 @@ impl Desk {
             {
                 self.deduplicate_playlist_now(ui.ctx, l.uri.clone(), dupes);
             }
-            x += w + gap;
         }
         let title_str = if liked {
             i18n::tr("Liked Songs")
@@ -1815,52 +1824,36 @@ impl Desk {
             ("CSV", playlist_tools::ExportFormat::Csv),
         ] {
             let label = format!("{} {tag}", i18n::tr("Export"));
-            let w = ui.ctx.measure(&label, 13., Weight::Semibold).x + 26.;
-            if x + w > r.right() {
-                break;
-            }
-            if pill(
-                ui,
-                ("export-pl", &l.uri, tag),
-                rect(x, r.top() + 2., w, 32.),
-                &label,
-                None,
-                false,
-            ) {
+            let b = place(ui, &label, 28.);
+            if pill(ui, ("export-pl", &l.uri, tag), b, &label, None, false) {
                 self.export_playlist_now(ui.ctx, title_str, &l.uri, &l.tracks, fmt);
             }
-            x += w + gap;
         }
         let restore_lbl = i18n::tr("Restore");
-        let rw = ui.ctx.measure(restore_lbl, 13., Weight::Semibold).x + 36.;
-        if x + rw <= r.right() {
-            if pill(
-                ui,
-                ("restore-pl", &l.uri),
-                rect(x, r.top() + 2., rw, 32.),
-                restore_lbl,
-                Some(Icon::Plus),
-                false,
-            ) {
-                self.jobs.pick_backup_file();
-            }
-            x += rw + gap;
+        let rb = place(ui, restore_lbl, 40.);
+        if pill(ui, ("restore-pl", &l.uri), rb, restore_lbl, Some(Icon::Plus), false) {
+            self.jobs.pick_backup_file();
         }
         let folder_lbl = i18n::tr("Backups");
-        let fw = ui.ctx.measure(folder_lbl, 13., Weight::Semibold).x + 36.;
-        if x + fw <= r.right()
-            && pill(
-                ui,
-                ("open-backups", &l.uri),
-                rect(x, r.top() + 2., fw, 32.),
-                folder_lbl,
-                Some(Icon::Folder),
-                false,
-            )
-        {
+        let fb = place(ui, folder_lbl, 40.);
+        if pill(
+            ui,
+            ("open-backups", &l.uri),
+            fb,
+            folder_lbl,
+            Some(Icon::Folder),
+            false,
+        ) {
             let dir = playlist_tools::backups_dir();
             let _ = std::fs::create_dir_all(&dir);
             native::open_folder(&dir);
+        }
+        let curve_lbl = i18n::tr("Energy Curve");
+        let cb = place(ui, curve_lbl, 38.);
+        if pill(ui, ("energy-curve", &l.uri), cb, curve_lbl, Some(Icon::Sliders), false) {
+            let ordered = taste_match::sort_energy_curve(&l.tracks);
+            self.start(title_str, &l.uri, &ordered, 0);
+            ui.ctx.toast(Some(Icon::Check), i18n::tr("Energy Curve"));
         }
     }
     fn stats_page(&mut self, ui: &mut Ui) {

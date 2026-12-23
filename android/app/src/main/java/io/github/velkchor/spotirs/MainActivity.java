@@ -1,8 +1,10 @@
 package io.github.velkchor.spotirs;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
@@ -103,6 +105,15 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
+        try {
+            Intent svc = new Intent(this, PlaybackService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        } catch (Throwable ignored) {}
+
         String saved = prefs.getString(KEY_URL, SPOTIFY_URL);
         if (!SPOTIFY_URL.equals(saved)) {
             hostInput.setText(saved);
@@ -132,6 +143,18 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || keyCode == KeyEvent.KEYCODE_HEADSETHOOK) {
+            if (webView != null) webView.evaluateJavascript("document.querySelector('[data-testid=\"control-button-playpause\"]')?.click()", null);
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) {
+            if (webView != null) webView.evaluateJavascript("document.querySelector('[data-testid=\"control-button-skip-forward\"]')?.click()", null);
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+            if (webView != null) webView.evaluateJavascript("document.querySelector('[data-testid=\"control-button-skip-back\"]')?.click()", null);
+            return true;
+        }
         if (keyCode == KeyEvent.KEYCODE_MENU) {
             hostBar.setVisibility(hostBar.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
             return true;

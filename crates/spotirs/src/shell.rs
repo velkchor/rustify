@@ -676,11 +676,19 @@ impl Desk {
         region(ctx, "tools", a, |ui| {
             ui.opacity = chrome;
             let (r, t) = hit(ui, "me", b, i18n::tr("Profile and settings"));
+            let priv_on = self
+                .v
+                .private_session_until
+                .is_some_and(|u| std::time::Instant::now() < u);
             ui.painter().stroke(
                 b.expand(2.),
                 Corner::Capsule,
-                1.,
-                Color::white(0.3 + t * 0.6),
+                if priv_on { 2. } else { 1. },
+                if priv_on {
+                    theme::accent()
+                } else {
+                    Color::white(0.3 + t * 0.6)
+                },
             );
             if let Some(p) = self.pages.get(&Route::Profile).cloned() {
                 if let Page::Profile(user) = p.as_ref() {
@@ -689,7 +697,9 @@ impl Desk {
             } else {
                 ui.painter().icon(b.center(), 23., Icon::User, WHITE)
             }
-            if r.clicked() {
+            if r.secondary_clicked {
+                self.v.private_menu_open ^= true;
+            } else if r.clicked() {
                 if let Some(uri) = self.current_user_uri() {
                     self.go(Route::User(uri));
                 } else {
@@ -698,6 +708,47 @@ impl Desk {
                 }
             }
         });
+        if self.v.private_menu_open {
+            let pop = rect(b.right() - 210., b.bottom() + 8., 210., 178.);
+            region(ctx, "priv-menu", pop, |ui| {
+                surface(ui, pop, 16., 0.92);
+                text(
+                    ui,
+                    sub(pop, 14., 8., pop.width() - 28., 22.),
+                    i18n::tr("Private Session"),
+                    13.5,
+                    Weight::Bold,
+                    theme::accent(),
+                );
+                let opts: &[(&str, Option<u64>)] = &[
+                    (i18n::tr("Off"), None),
+                    ("30 min", Some(30 * 60)),
+                    ("1 hr", Some(60 * 60)),
+                    ("2 hr", Some(120 * 60)),
+                ];
+                for (i, (lbl, secs)) in opts.iter().enumerate() {
+                    let row_b = sub(pop, 10., 34. + i as f32 * 34., pop.width() - 20., 30.);
+                    let on = match secs {
+                        None => self.v.private_session_until.is_none(),
+                        Some(_) => false,
+                    };
+                    if pill(ui, ("priv-opt", i), row_b, lbl, None, on) {
+                        self.v.private_session_until =
+                            secs.map(|s| std::time::Instant::now() + std::time::Duration::from_secs(s));
+                        if self.v.private_session_until.is_some() {
+                            if let Some(p) = &self.presence {
+                                p.clear();
+                            }
+                            ui.ctx.toast(Some(Icon::Moon), i18n::tr("Private Session"));
+                        } else {
+                            self.v.last_presence = None;
+                            ui.ctx.toast(Some(Icon::Check), i18n::tr("Private Session"));
+                        }
+                        self.v.private_menu_open = false;
+                    }
+                }
+            });
+        }
     }
     fn side(&mut self, ui: &mut Ui, narrow: bool) {
         let a = ui.available();

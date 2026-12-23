@@ -396,7 +396,7 @@ impl Desk {
         let mut options: Vec<_> = EQ_PRESETS.iter().map(|p| p.0).collect();
         options.extend(short_names.iter().map(String::as_str));
         if selected == options.len() {
-            options.push("Custom");
+            options.push(i18n::tr("Custom"));
         }
         let picked = ui.in_rect("eq-presets", sub(b, 0., 0., menu_w, 38.), |ui| {
             ComboBox::new(&mut selected, &options)
@@ -416,7 +416,7 @@ impl Desk {
                 ui,
                 "eq-add",
                 add,
-                "Save as preset",
+                i18n::tr("Save as preset"),
                 Some(Icon::Plus),
                 self.v.eq.naming,
             )
@@ -426,7 +426,7 @@ impl Desk {
                 "eq-add",
                 add,
                 Icon::Plus,
-                "Save as preset",
+                i18n::tr("Save as preset"),
                 self.v.eq.naming,
             )
         };
@@ -541,7 +541,7 @@ impl Desk {
         text(
             ui,
             sub(foot, 52., 0., 128., 36.),
-            "Auto preamp",
+            i18n::tr("Auto preamp"),
             14.,
             Weight::Semibold,
             WHITE,
@@ -593,9 +593,9 @@ impl Desk {
             ui,
             limit.translate(vec2(5., 0.)),
             if self.extra.eq_enabled {
-                "Limiter on"
+                i18n::tr("Limiter on")
             } else {
-                "Bypassed"
+                i18n::tr("Bypassed")
             },
             13.,
             Weight::Semibold,
@@ -606,7 +606,7 @@ impl Desk {
         text(
             ui,
             sub(fx, 2., 0., 74., 36.),
-            "Effect",
+            i18n::tr("Effect"),
             14.,
             Weight::Semibold,
             WHITE,
@@ -626,7 +626,7 @@ impl Desk {
         if w > 600. {
             let selected_fx = EqEffect::from_index(self.extra.eq_effect as usize);
             let hint = match selected_fx {
-                EqEffect::None => "Optional sound effect",
+                EqEffect::None => i18n::tr("Optional sound effect"),
                 EqEffect::Underwater => "Steady muffled low-pass, deep underwater tone",
                 EqEffect::UnderwaterWave => "Muffled low-pass with slow underwater drift",
                 EqEffect::LoFi => "Band-limited, crunchy lo-fi texture",

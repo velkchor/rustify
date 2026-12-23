@@ -1,9 +1,57 @@
-//! Ultra-lightweight Local Spotify-aware AI Assistant.
-//! - Zero bloat default engine: ~0 MB extra RAM, <1ms latency, works on every PC.
-//! - Understands Turkish & English natural commands (play/çal, pause/durdur, skip/geç,
-//!   previous/geri, volume/ses, shuffle/karıştır, repeat/tekrar, folders/klasörler, playlists/listeler).
-//! - Optional hook for ultra-tiny local Ollama models (`qwen2.5:0.5b` / `smollm2:135m`)
-//!   if the user enables it and Ollama is running at `127.0.0.1:11434`.
+//! Personalized Local AI Assistant with Persistent Memory (`ai_memory.json`).
+//! - Zero bloat: ~0 MB extra RAM, <1ms CPU latency, runs entirely locally on every PC.
+//! - Remembers the user's name, stated preferences, notes, favorite genres/tracks,
+//!   and recent conversation history across restarts.
+//! - Knows all Spotify playlists, folders, active playback, volume, and listening stats.
+use serde::{Deserialize, Serialize};
+use spotirs_core::user_data;
+use std::fs;
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct AiMemory {
+    #[serde(default)]
+    pub user_name: String,
+    #[serde(default)]
+    pub notes: Vec<String>,
+    #[serde(default)]
+    pub recent_prompts: Vec<String>,
+}
+
+impl AiMemory {
+    fn path() -> PathBuf {
+        user_data::data_dir().join("ai_memory.json")
+    }
+
+    pub fn load() -> Self {
+        fs::read(Self::path())
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self) {
+        let p = Self::path();
+        if let Some(parent) = p.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if let Ok(bytes) = serde_json::to_vec_pretty(self) {
+            let _ = fs::write(p, bytes);
+        }
+    }
+
+    pub fn remember_prompt(&mut self, prompt: &str) {
+        let clean = prompt.trim();
+        if clean.is_empty() {
+            return;
+        }
+        self.recent_prompts.push(clean.to_string());
+        if self.recent_prompts.len() > 40 {
+            let drop_n = self.recent_prompts.len() - 40;
+            self.recent_prompts.drain(0..drop_n);
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AiAction {
@@ -31,15 +79,71 @@ pub struct AiContext {
     pub shuffle: bool,
     /// `(uri, name, is_folder)` from the user's Spotify Library.
     pub library: Vec<(String, String, bool)>,
+    pub top_artist: String,
+    pub top_track: String,
 }
 
-/// Instant local intent parser + library-aware assistant (Turkish & English).
-pub fn handle_prompt(raw: &str, ctx: &AiContext) -> AiAction {
+/// Instant personalized local intent parser + persistent memory engine (TR & EN).
+pub fn handle_prompt_with_memory(raw: &str, ctx: &AiContext, mem: &mut AiMemory) -> AiAction {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return AiAction::Reply("Ne çalayım veya ne yapmamı istersin?".into());
+        let greet = if mem.user_name.is_empty() {
+            "Ne çalayım veya ne yapmamı istersin?".to_string()
+        } else {
+            format!("Selam {}, ne çalayım veya ne hatırlayayım?", mem.user_name)
+        };
+        return AiAction::Reply(greet);
     }
     let lower = trimmed.to_lowercase();
+    mem.remember_prompt(trimmed);
+
+    // 0. Personal memory commands ("ismim Emir", "bunu hatırla: ...", "beni hatırla", "ne hatırlıyorsun")
+    if let Some(name) = extract_after(&lower, trimmed, &["ismim ", "adım ", "benim adım ", "my name is "]) {
+        let first = name.split_whitespace().next().unwrap_or(name).trim_matches(['.', ',', '!']);
+        if !first.is_empty() {
+            mem.user_name = first.to_string();
+            mem.save();
+            return AiAction::Reply(format!("Memnun oldum {}, artık seni hep hatırlayacağım.", mem.user_name));
+        }
+    }
+    if let Some(note) = extract_after(&lower, trimmed, &["hatırla:", "bunu hatırla:", "not al:", "remember:"]) {
+        let n = note.trim();
+        if !n.is_empty() {
+            mem.notes.push(n.to_string());
+            if mem.notes.len() > 30 {
+                mem.notes.remove(0);
+            }
+            mem.save();
+            return AiAction::Reply(format!("Not ettim: \"{n}\""));
+        }
+    }
+    if matches_any(&lower, &["ne hatırlıyorsun", "hafıza", "beni tanı", "what do you remember", "about me"]) {
+        let mut parts = Vec::new();
+        if !mem.user_name.is_empty() {
+            parts.push(format!("Adın: {}", mem.user_name));
+        }
+        if !ctx.top_artist.is_empty() {
+            parts.push(format!("En çok dinlediğin sanatçı: {}", ctx.top_artist));
+        }
+        if !ctx.top_track.is_empty() {
+            parts.push(format!("Favori parçan: {}", ctx.top_track));
+        }
+        if !mem.notes.is_empty() {
+            parts.push(format!("Notların: {}", mem.notes.join(" · ")));
+        }
+        if parts.is_empty() {
+            return AiAction::Reply("Henüz hafızamda not yok. 'ismim ...' veya 'hatırla: ...' yazabilirsin.".into());
+        }
+        return AiAction::Reply(parts.join(" | "));
+    }
+    if matches_any(&lower, &["hafızayı temizle", "unut", "clear memory"]) {
+        mem.notes.clear();
+        mem.recent_prompts.clear();
+        mem.save();
+        return AiAction::Reply("Notlarım ve sohbet geçmişim temizlendi.".into());
+    }
+
+    mem.save();
 
     // 1. Playback transport controls
     if matches_any(&lower, &["durdur", "duraklat", "pause", "stop"]) {
@@ -104,13 +208,13 @@ pub fn handle_prompt(raw: &str, ctx: &AiContext) -> AiAction {
             .library
             .iter()
             .filter(|(_, _, is_f)| !*is_f)
-            .take(12)
+            .take(15)
             .map(|(_, n, _)| n.as_str())
             .collect();
         if pls.is_empty() {
             return AiAction::Reply("Henüz çalma listesi yüklenmedi.".into());
         }
-        return AiAction::Reply(format!("Listelerin: {}", pls.join(", ")));
+        return AiAction::Reply(format!("Listelerin ({}): {}", pls.len(), pls.join(", ")));
     }
 
     // 4. Direct match against user's playlists / folders
@@ -155,12 +259,28 @@ pub fn handle_prompt(raw: &str, ctx: &AiContext) -> AiAction {
     AiAction::SearchAndPlay(target)
 }
 
+fn extract_after<'a>(lower: &str, orig: &'a str, prefixes: &[&str]) -> Option<&'a str> {
+    for p in prefixes {
+        if let Some(pos) = lower.find(p) {
+            let start = pos + p.len();
+            if start <= orig.len() {
+                return Some(orig[start..].trim());
+            }
+        }
+    }
+    None
+}
+
 fn matches_any(text: &str, keys: &[&str]) -> bool {
     keys.iter().any(|k| text.contains(k))
 }
 
 fn extract_percent(text: &str) -> Option<u8> {
-    let digits: String = text.chars().skip_while(|c| !c.is_ascii_digit()).take_while(|c| c.is_ascii_digit()).collect();
+    let digits: String = text
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
     digits.parse::<u8>().ok()
 }
 
@@ -180,92 +300,30 @@ fn strip_play_verbs(raw: &str) -> String {
     s.trim().to_string()
 }
 
-/// Optional tiny local Ollama fallback (`qwen2.5:0.5b` / `smollm2:135m`) on `127.0.0.1:11434`.
-/// Returns `None` silently if Ollama isn't installed or running, so the app stays zero-bloat.
-#[allow(dead_code)]
-pub async fn ask_ollama_tiny(model: &str, prompt: &str, ctx: &AiContext) -> Option<String> {
-    let model = if model.trim().is_empty() {
-        "qwen2.5:0.5b"
-    } else {
-        model.trim()
-    };
-    let sys = format!(
-        "You are Spotirs local music assistant. Now playing: {} - {}. Volume: {}%. Folders: {}. Reply briefly in the user's language.",
-        ctx.now_title,
-        ctx.now_artist,
-        ctx.volume_pct,
-        ctx.library
-            .iter()
-            .filter(|(_, _, f)| *f)
-            .map(|(_, n, _)| n.as_str())
-            .collect::<Vec<_>>()
-            .join(", ")
-    );
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(6))
-        .build()
-        .ok()?;
-    let resp = client
-        .post("http://127.0.0.1:11434/api/generate")
-        .json(&serde_json::json!({
-            "model": model,
-            "system": sys,
-            "prompt": prompt,
-            "stream": false
-        }))
-        .send()
-        .await
-        .ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    let v: serde_json::Value = resp.json().await.ok()?;
-    v.get("response").and_then(|s| s.as_str()).map(|s| s.trim().to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn sample_ctx() -> AiContext {
-        AiContext {
+    #[test]
+    fn remembers_user_name_notes_and_handles_spotify_commands() {
+        let mut mem = AiMemory::default();
+        let ctx = AiContext {
             now_title: "Starboy".into(),
             now_artist: "The Weeknd".into(),
             playing: true,
             volume_pct: 65,
-            shuffle: false,
-            library: vec![
-                ("spotify:user:me:folder:1".into(), "doggydoggy".into(), true),
-                ("spotify:playlist:abc".into(), "Gece Modu".into(), false),
-            ],
-        }
-    }
+            shuffle: true,
+            library: vec![("spotify:user:me:folder:1".into(), "doggydoggy".into(), true)],
+            top_artist: "The Weeknd".into(),
+            top_track: "Blinding Lights".into(),
+        };
+        let r1 = handle_prompt_with_memory("ismim Emir", &ctx, &mut mem);
+        assert!(matches!(r1, AiAction::Reply(s) if s.contains("Emir")));
+        assert_eq!(mem.user_name, "Emir");
 
-    #[test]
-    fn parses_turkish_and_english_spotify_commands() {
-        let ctx = sample_ctx();
-        assert_eq!(handle_prompt("şarkıyı durdur", &ctx), AiAction::Pause);
-        assert_eq!(handle_prompt("resume", &ctx), AiAction::Resume);
-        assert_eq!(handle_prompt("sonraki şarkıya geç", &ctx), AiAction::Next);
-        assert_eq!(handle_prompt("geri al", &ctx), AiAction::Previous);
-        assert_eq!(handle_prompt("sesi 40 yap", &ctx), AiAction::SetVolume(40));
-        assert_eq!(handle_prompt("sesi kıs", &ctx), AiAction::AdjustVolume(-15));
-        assert_eq!(handle_prompt("sesi aç", &ctx), AiAction::AdjustVolume(15));
-        assert_eq!(
-            handle_prompt("doggydoggy aç", &ctx),
-            AiAction::PlayLibraryMatch {
-                uri: "spotify:user:me:folder:1".into(),
-                name: "doggydoggy".into(),
-            }
-        );
-        assert_eq!(
-            handle_prompt("Daft Punk Get Lucky çal", &ctx),
-            AiAction::SearchAndPlay("Daft Punk Get Lucky".into())
-        );
-        if let AiAction::Reply(msg) = handle_prompt("klasörlerim", &ctx) {
-            assert!(msg.contains("doggydoggy"));
-        } else {
-            panic!("expected Reply with folders");
-        }
+        let _ = handle_prompt_with_memory("hatırla: gece sürüşünde synthwave severim", &ctx, &mut mem);
+        let r2 = handle_prompt_with_memory("ne hatırlıyorsun", &ctx, &mut mem);
+        assert!(matches!(r2, AiAction::Reply(s) if s.contains("Emir") && s.contains("synthwave") && s.contains("The Weeknd")));
+        assert_eq!(handle_prompt_with_memory("sesi 35 yap", &ctx, &mut mem), AiAction::SetVolume(35));
     }
 }

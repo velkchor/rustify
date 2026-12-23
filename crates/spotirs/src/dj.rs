@@ -4,13 +4,13 @@ use spotirs_core::dj::{self, URI};
 use std::f32::consts::TAU;
 
 const ICE: Color = Color::hex(0xd2e6ff);
-const PICK: &str = "Let DJ pick";
+const PICK: &str = "Play for me";
 const SUGGESTIONS: &[&str] = &[
-    "Melodic techno for a morning workout",
-    "Play my old favorites",
-    "Late night synthwave",
-    "Find new artists I might like",
-    "Chill jazz for cooking",
+    "ne çalıyor",
+    "klasörlerim",
+    "listelerim",
+    "sesi 50 yap",
+    "ne hatırlıyorsun",
 ];
 
 struct Job {
@@ -73,7 +73,7 @@ impl Default for PanelState {
             prompt: String::new(),
             old_prompt: None,
             prompt_at: -1.,
-            feed: Feed::Line("DJ X here. What can I play for you?".into()),
+            feed: Feed::Line("Spotirs AI hazır. Ne çalayım veya ne hatırlayayım?".into()),
             old_feed: None,
             feed_at: -1.,
             last_clip: String::new(),
@@ -455,6 +455,13 @@ impl Desk {
             .as_ref()
             .map(|t| (t.title.clone(), t.artist_names.clone()))
             .unwrap_or_default();
+        let (top_artist, top_track) = {
+            let rep = self.stats.summarize(stats::TimeRange::AllTime);
+            (
+                rep.top_artists.first().map(|a| a.name.clone()).unwrap_or_default(),
+                rep.top_tracks.first().map(|t| t.title.clone()).unwrap_or_default(),
+            )
+        };
         let ai_ctx = local_ai::AiContext {
             now_title,
             now_artist,
@@ -462,9 +469,11 @@ impl Desk {
             volume_pct: (self.audio.volume * 100.0).round() as u8,
             shuffle: self.audio.shuffle,
             library: lib_entries,
+            top_artist,
+            top_track,
         };
         self.dj.show_prompt(ctx.time, &prompt);
-        match local_ai::handle_prompt(&prompt, &ai_ctx) {
+        match local_ai::handle_prompt_with_memory(&prompt, &ai_ctx, &mut self.v.ai_memory) {
             local_ai::AiAction::Reply(msg) => {
                 self.dj.show_feed(ctx.time, Feed::Line(msg));
             }

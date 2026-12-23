@@ -1219,9 +1219,9 @@ impl Desk {
             self.extra.plain ^= true;
             self.save();
         }
-        let fb = self.setting(ui, "FPS Limit");
+        let fb = self.setting(ui, i18n::tr("FPS Limit"));
         let mut fm = (self.extra.fps_mode as usize).min(3);
-        let fps_labels = ["30", "60", "144", "Unlimited"];
+        let fps_labels = ["30", "60", "144", i18n::tr("Unlimited")];
         if ui
             .in_rect("fps-mode", fb, |ui| {
                 ui.add(Segmented::new(&mut fm, &fps_labels).width(fb.width()))
@@ -1231,7 +1231,11 @@ impl Desk {
             self.extra.fps_mode = fm as u8;
             self.save();
         }
-        if self.setting_switch(ui, "Auto Game Mode (Eco 30 FPS in fullscreen)", self.extra.game_mode_auto) {
+        if self.setting_switch(
+            ui,
+            i18n::tr("Auto Game Mode (Eco 30 FPS in fullscreen)"),
+            self.extra.game_mode_auto,
+        ) {
             self.extra.game_mode_auto ^= true;
             self.save();
         }
@@ -1261,11 +1265,11 @@ impl Desk {
             self.jobs.outputs()
         }
         self.equalizer(ui);
-        if self.setting_switch(ui, "AutoEQ headphone profiles", self.extra.auto_eq_enabled) {
+        if self.setting_switch(ui, i18n::tr("AutoEQ headphone profiles"), self.extra.auto_eq_enabled) {
             self.extra.auto_eq_enabled ^= true;
             self.save();
         }
-        let cfb = self.setting(ui, &format!("Crossfade ({}s)", self.extra.crossfade_secs));
+        let cfb = self.setting(ui, &format!("{} ({}s)", i18n::tr("Crossfade"), self.extra.crossfade_secs));
         let mut cf_idx = match self.extra.crossfade_secs {
             0 => 0,
             1..=3 => 1,
@@ -1273,7 +1277,7 @@ impl Desk {
             7..=9 => 3,
             _ => 4,
         };
-        let cf_labels = ["Off", "3s", "6s", "9s", "12s"];
+        let cf_labels = [i18n::tr("Off"), "3s", "6s", "9s", "12s"];
         if ui
             .in_rect("crossfade", cfb, |ui| {
                 ui.add(Segmented::new(&mut cf_idx, &cf_labels).width(cfb.width()))
@@ -1283,22 +1287,22 @@ impl Desk {
             self.extra.crossfade_secs = [0, 3, 6, 9, 12][cf_idx];
             self.save();
         }
-        if self.setting_switch(ui, "Gapless playback", self.extra.gapless) {
+        if self.setting_switch(ui, i18n::tr("Gapless playback"), self.extra.gapless) {
             self.extra.gapless ^= true;
             self.save();
         }
-        if self.setting_switch(ui, "Loudness normalization (EBU R128)", self.extra.normalize_loudness) {
+        if self.setting_switch(ui, i18n::tr("Loudness normalization (EBU R128)"), self.extra.normalize_loudness) {
             self.extra.normalize_loudness ^= true;
             self.save();
         }
         if self.extra.normalize_loudness {
-            let lb = self.setting(ui, "Target loudness");
+            let lb = self.setting(ui, i18n::tr("Target loudness"));
             let mut l_idx = match self.extra.target_lufs {
                 ..=-15 => 0,
                 -14..=-12 => 1,
                 _ => 2,
             };
-            let l_labels = ["Quiet (-16)", "Normal (-14)", "Loud (-11)"];
+            let l_labels = [i18n::tr("Quiet (-16)"), i18n::tr("Normal (-14)"), i18n::tr("Loud (-11)")];
             if ui
                 .in_rect("target-lufs", lb, |ui| {
                     ui.add(Segmented::new(&mut l_idx, &l_labels).width(lb.width()))
@@ -1309,9 +1313,14 @@ impl Desk {
                 self.save();
             }
         }
-        let sab = self.setting(ui, "Sleep timer action");
+        let sab = self.setting(ui, i18n::tr("Sleep timer action"));
         let mut sa_idx = (self.extra.sleep_action as usize).min(3);
-        let sa_labels = ["Pause", "Fade out", "Close app", "Sleep PC"];
+        let sa_labels = [
+            i18n::tr("Pause"),
+            i18n::tr("Fade out"),
+            i18n::tr("Close app"),
+            i18n::tr("Sleep PC"),
+        ];
         if ui
             .in_rect("sleep-action", sab, |ui| {
                 ui.add(Segmented::new(&mut sa_idx, &sa_labels).width(sab.width()))
@@ -1674,30 +1683,32 @@ impl Desk {
                 ),
             );
         }
-        heading(ui, "Local AI Assistant (Tiny / Zero-Bloat)");
-        para(
-            ui,
-            "Built-in instant local AI is always active in the player bar orb (0 MB extra RAM). Understands TR/EN commands: çal, durdur, sonraki, geri, ses, klasörler, listeler.",
-        );
-        if self.setting_switch(ui, "Optional Ollama tiny model (127.0.0.1:11434)", self.extra.ai_ollama_enabled) {
-            self.extra.ai_ollama_enabled ^= true;
+        heading(ui, i18n::tr("Concerts & Events"));
+        let cb = self.setting(ui, i18n::tr("Your city"));
+        let cr = ui.in_rect("concert-city", cb, |ui| {
+            ui.add(
+                TextEdit::new(&mut self.extra.concert_city)
+                    .hint("Istanbul")
+                    .width(cb.width()),
+            )
+        });
+        if cr.focused {
+            self.v.editing = true;
+        }
+        if cr.changed {
             self.save();
         }
-        if self.extra.ai_ollama_enabled {
-            let mb = self.setting(ui, "Ollama model");
-            let mr = ui.in_rect("ai-model", mb, |ui| {
-                ui.add(
-                    TextEdit::new(&mut self.extra.ai_ollama_model)
-                        .hint("qwen2.5:0.5b")
-                        .width(mb.width()),
-                )
-            });
-            if mr.focused {
-                self.v.editing = true;
-            }
-            if mr.changed {
-                self.save();
-            }
+        if action(ui, i18n::tr("Find artist concerts"), Icon::Link, false) {
+            let artist = self
+                .audio
+                .now_playing
+                .as_ref()
+                .map(|t| t.artist_names.as_str())
+                .unwrap_or("music");
+            let url = taste_match::concert_search_url(artist, &self.extra.concert_city);
+            ui.ctx
+                .host_commands
+                .push(rust_glass::context::HostCommand::OpenUrl(url));
         }
         heading(ui, i18n::tr("Playlist Backups"));
         ui.horizontal(|ui| {
