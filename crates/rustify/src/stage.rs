@@ -463,14 +463,57 @@ impl Desk {
                 ui.opacity *= 1. - show;
             }
             let cb = b.scale_from_center(1. - 0.18 * show, 1. - 0.18 * show);
+            let st = theme::live();
+            let halo_corner = if st.vinyl_record {
+                Corner::Capsule
+            } else {
+                Corner::Radius(theme::cover_corner(cb.width()))
+            };
             ui.painter().shadow(
                 cb,
-                theme::corner(24.),
+                halo_corner,
                 34.,
                 theme::accent().fade(0.24 * alpha),
             );
             if song.narration.is_some() {
                 dj::artwork(ui, cb, &self.audio);
+            } else if st.vinyl_record {
+                // Aeri "Spinning Record" theme: circular vinyl platter with grooves & spindle cutout.
+                let disc = Rect::from_center_size(cb.center(), vec2(cb.width().min(cb.height()), cb.width().min(cb.height())));
+                {
+                    let mut p = ui.painter();
+                    p.fill(disc, Corner::Capsule, Color::hex(0x0c0b0e));
+                    p.stroke(disc, Corner::Capsule, 2.0, Color::white(0.14));
+                }
+                let inner = disc.shrink(disc.width() * 0.085);
+                self.cover(ui, inner, &song.art, true, Icon::Music);
+                let spin = if playing && !self.extra.reduce {
+                    ui.ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 50 } else { 24 }));
+                    (ui.ctx.time * 0.75) as f32
+                } else {
+                    0.
+                };
+                let mut p = ui.painter();
+                // Subtle rotating vinyl specular sheen & groove rings
+                for ring_frac in [0.02, 0.05, 0.12, 0.22] {
+                    let r = disc.shrink(disc.width() * ring_frac);
+                    p.stroke(r, Corner::Capsule, 1.0, Color::white(0.07));
+                }
+                let sheen_dir = vec2(spin.cos(), spin.sin());
+                p.gradient(
+                    disc,
+                    Corner::Capsule,
+                    Color::white(0.10),
+                    Color::black(0.16),
+                    sheen_dir,
+                );
+                // Center vinyl hub + spindle cutout
+                let hub = Rect::from_center_size(disc.center(), vec2(disc.width() * 0.16, disc.width() * 0.16));
+                p.fill(hub, Corner::Capsule, Color::hex(0x111014).fade(0.92));
+                p.stroke(hub, Corner::Capsule, 1.5, theme::accent().fade(0.65));
+                let hole = Rect::from_center_size(disc.center(), vec2(disc.width() * 0.055, disc.width() * 0.055));
+                p.fill(hole, Corner::Capsule, Color::hex(0x070609));
+                p.stroke(hole, Corner::Capsule, 1.0, Color::white(0.28));
             } else if (fx.sx - 1.).abs() > 0.001 || fx.shade > 0.001 {
                 self.cover_squashed(ui, cb, &song.art, false, Icon::Music, 1., fx.shade);
             } else {

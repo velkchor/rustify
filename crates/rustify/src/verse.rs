@@ -96,11 +96,13 @@ impl Desk {
         let now = pos.saturating_add_signed(self.extra.offset as i64);
         let active = active_line(l, now);
         let width = a.width().min(1380.);
+        let live_theme = theme::live();
         let size = if big {
             (width * 0.045).clamp(29., 64.)
         } else {
             20.
-        } * [0.85, 1., 1.16][self.extra.lyric_size.min(2)];
+        } * [0.85, 1., 1.16][self.extra.lyric_size.min(2)]
+            * live_theme.lyric_scale;
         let wrap = width * if big { 0.83 } else { 0.90 };
         let style = TextStyle::new(size)
             .weight(Weight::Bold)
@@ -221,24 +223,48 @@ impl Desk {
                         } else {
                             1. + lit * if big { 0.12 } else { 0.065 }
                         };
-                        let sweep = on && !self.extra.no_sweep && !self.extra.reduce;
+                        let sweep = on
+                            && !self.extra.no_sweep
+                            && !self.extra.reduce
+                            && !live_theme.lyric_line_only;
+                        let sung_col = if live_theme.lyric_colorful {
+                            let pal = theme::COLORFUL_VOCAL_PALETTE;
+                            Color::hex(pal[i % pal.len()])
+                        } else {
+                            live_theme.lyric_sung.unwrap_or(Color::WHITE)
+                        };
                         let shade = if l.sync_type == "UNSYNCED" {
                             WHITE
                         } else {
-                            let dim = (0.43 - distance * 0.78).clamp(0.16, 0.43);
-                            let tint = song
-                                .color
-                                .map(Color::hex)
-                                .unwrap_or(ACCENT)
-                                .lerp(WHITE, 0.80);
+                            let base_dim = live_theme.lyric_dim_alpha.clamp(0.14, 0.92);
+                            let dim = (base_dim - distance * (base_dim * 1.45))
+                                .clamp((base_dim * 0.35).min(0.16), base_dim);
+                            let tint = if live_theme.lyric_colorful {
+                                sung_col
+                            } else {
+                                song.color
+                                    .map(Color::hex)
+                                    .unwrap_or(ACCENT)
+                                    .lerp(WHITE, 0.80)
+                            };
                             tint.fade(dim).lerp(WHITE, h * 0.24)
                         };
+                        // Soft luminous backlit glow for Aeri glow themes (Lyric Glow, Dynamic Background, Colorful Vocals, Spotlight)
+                        if on && live_theme.lyric_glow > 0.08 && !self.extra.reduce {
+                            let ga = (live_theme.lyric_glow * 0.16 * lit).clamp(0., 0.22);
+                            if ga > 0.01 {
+                                let glow_c = sung_col.fade(ga);
+                                for delta in [vec2(-1.5, 0.), vec2(1.5, 0.), vec2(0., -1.5), vec2(0., 1.5)] {
+                                    ui.painter().text_scaled(at + delta, &layout, glow_c, scale, origin);
+                                }
+                            }
+                        }
                         if sweep {
                             let length = interval(l, i, song.duration_ms);
                             ui.painter().text_scaled_fill(
                                 at,
                                 &layout,
-                                [shade, Color::WHITE],
+                                [shade, sung_col],
                                 scale,
                                 origin,
                                 fill_at(line, now, length),
@@ -252,7 +278,7 @@ impl Desk {
                                 ))
                             }
                         } else {
-                            let color = shade.lerp(WHITE, lit.max(h * 0.50));
+                            let color = shade.lerp(sung_col, lit.max(h * 0.50));
                             ui.painter().text_scaled(at, &layout, color, scale, origin);
                         }
                     }

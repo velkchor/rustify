@@ -72,10 +72,10 @@
       <img src="docs/downloads/windows.svg" width="60" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Setup</sub><br><br>
-      <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Rustify for Windows"></a>
+      <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Rustify for Windows"></a>
       <br><br>
-      <b>Setup Installer</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-windows-x86_64-Setup.exe">x64</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-windows-arm64-Setup.exe">ARM64</a><br>
-      <b>Portable EXE</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-windows-x86_64.exe">x64</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-windows-arm64.exe">ARM64</a><br><br>
+      <b>Setup Installer</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-windows-x86_64-Setup.exe">x64</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-windows-arm64-Setup.exe">ARM64</a><br>
+      <b>Portable EXE</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-windows-x86_64.exe">x64</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-windows-arm64.exe">ARM64</a><br><br>
       <a href="#windows-installation">How to install</a>
     </td>
     <td align="center" valign="top" width="56%">
@@ -83,19 +83,19 @@
       <img src="docs/downloads/linux.svg" width="60" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 &amp; ARM64 (aarch64) · glibc 2.39+</sub><br><br>
-      <b>Ubuntu / Debian / Mint / Pop!_OS</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify_0.1.5_amd64.deb">x64 DEB</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify_0.1.5_arm64.deb">ARM64 DEB</a><br>
-      <b>Fedora / RHEL / openSUSE</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1.x86_64.rpm">x64 RPM</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1.aarch64.rpm">ARM64 RPM</a><br>
-      <b>Arch / Manjaro / EndeavourOS</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1-x86_64.pkg.tar.zst">x64 PKG</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1-aarch64.pkg.tar.zst">ARM64 PKG</a><br>
-      <b>Universal (All Distros)</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-x86_64.AppImage">x64 AppImage</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-aarch64.AppImage">ARM64 AppImage</a><br>
-      <b>Portable + install.sh</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
-      <b>Standalone Binary</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-linux-aarch64">ARM64</a>
+      <b>Ubuntu / Debian / Mint / Pop!_OS</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify_0.1.6_amd64.deb">x64 DEB</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify_0.1.6_arm64.deb">ARM64 DEB</a><br>
+      <b>Fedora / RHEL / openSUSE</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1.x86_64.rpm">x64 RPM</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1.aarch64.rpm">ARM64 RPM</a><br>
+      <b>Arch / Manjaro / EndeavourOS</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1-x86_64.pkg.tar.zst">x64 PKG</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1-aarch64.pkg.tar.zst">ARM64 PKG</a><br>
+      <b>Universal (All Distros)</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-x86_64.AppImage">x64 AppImage</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-aarch64.AppImage">ARM64 AppImage</a><br>
+      <b>Portable + install.sh</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
+      <b>Standalone Binary</b> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-linux-aarch64">ARM64</a>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="https://github.com/velkchor/rustify/releases/tag/v0.1.5">Rustify 0.1.5</a>
-  &nbsp;·&nbsp; <a href="https://github.com/velkchor/rustify/releases/download/v0.1.5/SHA256SUMS.txt">SHA-256 checksums</a>
+  <a href="https://github.com/velkchor/rustify/releases/tag/v0.1.6">Rustify 0.1.6</a>
+  &nbsp;·&nbsp; <a href="https://github.com/velkchor/rustify/releases/download/v0.1.6/SHA256SUMS.txt">SHA-256 checksums</a>
 </p>
 
 <details>
@@ -107,54 +107,54 @@ Choose your distribution and architecture. All packages add Rustify to your appl
 
 ```sh
 # x86_64 (64-bit PC)
-curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify_0.1.5_amd64.deb &&
-sudo apt install ./rustify_0.1.5_amd64.deb
+curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify_0.1.6_amd64.deb &&
+sudo apt install ./rustify_0.1.6_amd64.deb
 
 # ARM64 (Raspberry Pi 4/5, ARM laptops)
-curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify_0.1.5_arm64.deb &&
-sudo apt install ./rustify_0.1.5_arm64.deb
+curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify_0.1.6_arm64.deb &&
+sudo apt install ./rustify_0.1.6_arm64.deb
 ```
 
 **Fedora / RHEL / Rocky / openSUSE**
 
 ```sh
 # x86_64
-curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1.x86_64.rpm &&
-sudo dnf install ./rustify-0.1.5-1.x86_64.rpm
+curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1.x86_64.rpm &&
+sudo dnf install ./rustify-0.1.6-1.x86_64.rpm
 
 # ARM64
-curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1.aarch64.rpm &&
-sudo dnf install ./rustify-0.1.5-1.aarch64.rpm
+curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1.aarch64.rpm &&
+sudo dnf install ./rustify-0.1.6-1.aarch64.rpm
 ```
 
 **Arch Linux / Manjaro / EndeavourOS / CachyOS**
 
 ```sh
 # x86_64
-curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1-x86_64.pkg.tar.zst &&
-sudo pacman -U ./rustify-0.1.5-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1-x86_64.pkg.tar.zst &&
+sudo pacman -U ./rustify-0.1.6-1-x86_64.pkg.tar.zst
 
 # ARM64
-curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.5/rustify-0.1.5-1-aarch64.pkg.tar.zst &&
-sudo pacman -U ./rustify-0.1.5-1-aarch64.pkg.tar.zst
+curl -fLO https://github.com/velkchor/rustify/releases/download/v0.1.6/rustify-0.1.6-1-aarch64.pkg.tar.zst &&
+sudo pacman -U ./rustify-0.1.6-1-aarch64.pkg.tar.zst
 ```
 
 **AppImage (Any distro — no root required)**
 
 ```sh
 # x86_64
-curl -fLo Rustify.AppImage https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-x86_64.AppImage &&
+curl -fLo Rustify.AppImage https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-x86_64.AppImage &&
 chmod +x Rustify.AppImage && ./Rustify.AppImage
 
 # ARM64
-curl -fLo Rustify.AppImage https://github.com/velkchor/rustify/releases/download/v0.1.5/Rustify-0.1.5-aarch64.AppImage &&
+curl -fLo Rustify.AppImage https://github.com/velkchor/rustify/releases/download/v0.1.6/Rustify-0.1.6-aarch64.AppImage &&
 chmod +x Rustify.AppImage && ./Rustify.AppImage
 ```
 
 **Portable archive (`install.sh` per-user setup)**
 
 ```sh
-# Extract rustify-0.1.5-linux-x86_64.tar.gz (or aarch64) and run:
+# Extract rustify-0.1.6-linux-x86_64.tar.gz (or aarch64) and run:
 ./install.sh
 ```
 
@@ -175,7 +175,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\Rustify-0.1.5-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Rustify-0.1.6-windows-x86_64-Setup.exe -Algorithm SHA256
 # Compare with the matching entry in SHA256SUMS.txt
 ```
 

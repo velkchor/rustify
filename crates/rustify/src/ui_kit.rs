@@ -22,16 +22,14 @@ pub fn resolve_color(c: Color) -> Color {
     if c == ACCENT {
         return s.accent;
     }
-    if s.light {
-        if c == WHITE {
-            return theme::text_primary();
-        }
-        if c == MUTED {
-            return theme::text_muted();
-        }
-        if c == FAINT {
-            return theme::text_faint();
-        }
+    if c == MUTED {
+        return theme::text_muted();
+    }
+    if c == FAINT {
+        return theme::text_faint();
+    }
+    if s.light && c == WHITE {
+        return theme::text_primary();
     }
     c
 }
@@ -821,6 +819,8 @@ impl Art {
                     ctx.frame.saturating_sub(e.seen) > 1
                         && Some(e.blur) != self.wall
                         && Some(e.blur) != self.previous
+                        && Some(e.id) != self.wall
+                        && Some(e.id) != self.previous
                 })
                 .min_by_key(|(_, e)| e.seen)
                 .map(|(key, _)| key.clone())
@@ -867,11 +867,19 @@ impl Art {
         }
     }
     pub fn wallpaper(&mut self, ctx: &mut Context, art: Option<&ImageSet>, g: ImageId, color: u32) {
+        let style = theme::live();
+        // Aeri Classic mode: flat dark base with accent gradient and no album-art wallpaper.
+        let art = if style.bg_mode == theme::BgMode::AccentGradient {
+            None
+        } else {
+            art
+        };
+        let fullbleed = style.bg_mode == theme::BgMode::CoverFullbleed;
         let id = art.and_then(|art| {
             art.sources.iter().find_map(|s| {
                 self.images.get_mut(&s.url).map(|e| {
                     e.seen = ctx.frame;
-                    e.blur
+                    if fullbleed { e.id } else { e.blur }
                 })
             })
         });
@@ -899,8 +907,20 @@ impl Art {
             background(ctx, g, color)
         }
         let s = ctx.screen;
+        let reduce_motion = ctx.theme.reduce_motion;
+        let now = ctx.time;
         let mut p = ctx.background();
-        let uv = rect(0.03, 0.06, 0.94, 0.88);
+        let uv = if fullbleed {
+            rect(0., 0., 1., 1.)
+        } else if style.bg_mode == theme::BgMode::Kawarp && !reduce_motion {
+            // Subtle organic Kawarp-style slow drift across blurred album art
+            let phase = (now * 0.14) as f32;
+            let dx = phase.sin() * 0.025;
+            let dy = (phase * 0.73).cos() * 0.025;
+            rect(0.04 + dx, 0.06 + dy, 0.90, 0.86)
+        } else {
+            rect(0.03, 0.06, 0.94, 0.88)
+        };
         if let Some(old) = self.previous {
             p.image(
                 s,
@@ -914,17 +934,33 @@ impl Art {
             p.image(s, 0., new, uv, Color::white(t * t * (3. - 2. * t)))
         }
         if self.wall.is_some() || self.previous.is_some() {
-            let style = theme::live();
             let dim = style.wallpaper_dim;
-            let lo = (dim - 0.14).clamp(0.10, 0.92);
-            let hi = (dim + 0.13).clamp(0.15, 0.96);
-            p.gradient(
-                s,
-                0.,
-                style.scrim.fade(lo),
-                style.scrim.fade(hi),
-                vec2(-0.14, 1.),
-            )
+            let lo = (dim - if fullbleed { 0.10 } else { 0.14 }).clamp(0.10, 0.92);
+            let hi = (dim + if fullbleed { 0.18 } else { 0.13 }).clamp(0.15, 0.96);
+            let dir = if style.scrim_across {
+                vec2(1., 0.14)
+            } else {
+                vec2(-0.14, 1.)
+            };
+            p.gradient(s, 0., style.scrim.fade(lo), style.scrim.fade(hi), dir);
+            if style.bg_mode == theme::BgMode::Kawarp && style.glow_intensity > 0.05 {
+                let (w, h) = (s.width(), s.height());
+                let drift = if reduce_motion {
+                    0.
+                } else {
+                    ((now * 0.22) as f32).sin() * 0.14
+                };
+                p.image(
+                    Rect::from_center_size(
+                        vec2(w * (0.58 + drift), h * 0.22),
+                        vec2(w * 1.35, h * 1.35),
+                    ),
+                    0.,
+                    g,
+                    UV,
+                    style.accent.fade(style.glow_intensity * 0.22),
+                );
+            }
         }
     }
     pub fn color(&self, art: &ImageSet) -> Option<u32> {
@@ -1013,7 +1049,7 @@ impl Desk {
         let corner = if round {
             Corner::Capsule
         } else {
-            Corner::Radius((a.width() * 0.17).min(42.))
+            Corner::Radius(theme::cover_corner(a.width()))
         };
         let big = a.width() > 90.;
         let url = art.pick(if a.width() > 230. {

@@ -350,7 +350,12 @@ impl App for Rustify {
             }
         }
         if let Some(d) = self.desk.as_mut() {
-            theme::sync(&d.extra, &d.v.market, ctx);
+            let cover_color = d
+                .audio
+                .now_playing
+                .as_ref()
+                .and_then(|t| t.color.or_else(|| d.art.color(&t.art)));
+            theme::sync(&d.extra, &d.v.market, cover_color, ctx);
             d.tick(ctx);
             d.shell(ctx, self.glow.unwrap());
             d.windows(self.window.as_deref());

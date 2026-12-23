@@ -206,9 +206,9 @@ impl Sender {
             .await;
         match result {
             Ok(r) if r.status().is_success() => {}
-            Ok(r) => {
+            Ok(_r) => {
                 #[cfg(not(test))]
-                super::diagnostic("History HTTP", r.status().as_u16() as u64);
+                super::diagnostic("History HTTP", _r.status().as_u16() as u64);
             }
             Err(_) => {
                 #[cfg(not(test))]

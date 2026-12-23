@@ -742,45 +742,57 @@ impl Desk {
             self.save();
         }
 
-        // Background Theme Presets Strip + Custom
+        // Aeri (ytm-rs) 30 Official Themes Grid + Custom
         let _ = row(ui, 26.);
         let lbl_row = row(ui, 24.);
+        let active_blurb = theme::active_preset(&self.extra)
+            .map(|p| format!("{} ({}) — {}", i18n::tr("Theme preset"), theme::THEME_PRESETS.len(), p.blurb))
+            .unwrap_or_else(|| format!("{} — {}", i18n::tr("Theme preset"), i18n::tr("Custom background")));
         text(
             ui,
             lbl_row,
-            i18n::tr("Theme preset"),
-            14.5,
+            &active_blurb,
+            13.5,
             Weight::Semibold,
             MUTED,
         );
-        let swatch_cols = (ui.available_width() / 138.).floor().clamp(3., 9.) as usize;
+        let swatch_cols = (ui.available_width() / 156.).floor().clamp(3., 7.) as usize;
         let gap = 8.;
-        let total_themes = theme::BG_PRESETS.len() + 1;
+        let total_themes = theme::THEME_PRESETS.len() + 1;
         for row_idx in 0..total_themes.div_ceil(swatch_cols) {
-            let r = row(ui, 44.);
+            let r = row(ui, 46.);
             let cw = (r.width() + gap) / swatch_cols as f32 - gap;
             for col in 0..swatch_cols {
                 let idx = row_idx * swatch_cols + col;
                 if idx >= total_themes {
                     break;
                 }
-                let b = sub(r, col as f32 * (cw + gap), 2., cw, 40.);
+                let b = sub(r, col as f32 * (cw + gap), 2., cw, 42.);
                 let on = self.extra.theme_preset as usize == idx;
-                let (top_c, bot_c, name, is_light) = if idx < theme::BG_PRESETS.len() {
-                    let p = theme::BG_PRESETS[idx];
-                    (Color::hex(p.top), Color::hex(p.bottom), p.name, p.light)
+                let (id_key, top_c, bot_c, accent_c, name, is_light) = if idx < theme::THEME_PRESETS.len() {
+                    let p = theme::THEME_PRESETS[idx];
+                    let ac = p
+                        .accent
+                        .map(Color::hex)
+                        .unwrap_or_else(theme::accent);
+                    (p.id, Color::hex(p.top), Color::hex(p.bottom), ac, p.name, p.light)
                 } else {
                     (
+                        "custom",
                         theme::color_from_u32(self.extra.custom_bg_top),
                         theme::color_from_u32(self.extra.custom_bg_bottom),
+                        theme::accent(),
                         "Custom",
                         false,
                     )
                 };
-                let (res, h) = hit(ui, ("bg-theme", idx), b, name);
+                let (res, h) = hit(ui, ("bg-theme", id_key), b, name);
                 let mut p = ui.painter();
                 let cr = theme::corner(12.);
                 p.gradient(b, cr, top_c, bot_c, vec2(0.3, 1.));
+                // Subtle accent dot badge on left of each Aeri theme card
+                let dot = sub(b, 10., (b.height() - 10.) * 0.5, 10., 10.);
+                p.fill(dot, Corner::Capsule, accent_c);
                 p.stroke(
                     b,
                     cr,
@@ -788,7 +800,7 @@ impl Desk {
                     if on {
                         theme::accent()
                     } else {
-                        Color::white(0.18 + h * 0.25)
+                        Color::white(0.16 + h * 0.24)
                     },
                 );
                 let text_col = if is_light {
@@ -796,14 +808,22 @@ impl Desk {
                 } else {
                     Color::hex(0xfaf9ff)
                 };
-                center(ui, b.shrink2(vec2(6., 0.)), name, 12.5, Weight::Semibold, text_col);
+                let label_rect = sub(b, 26., 0., (b.width() - 32.).max(20.), b.height());
+                text(
+                    ui,
+                    label_rect,
+                    &ellipsize(name, 19),
+                    12.5,
+                    if on { Weight::Bold } else { Weight::Semibold },
+                    text_col,
+                );
                 if res.clicked() {
                     self.extra.theme_preset = idx as u8;
                     self.save();
                 }
             }
         }
-        if self.extra.theme_preset as usize >= theme::BG_PRESETS.len() {
+        if self.extra.theme_preset as usize >= theme::THEME_PRESETS.len() {
             let b = self.setting(ui, i18n::tr("Custom background"));
             let mut c_top = theme::color_from_u32(self.extra.custom_bg_top);
             let mut c_bot = theme::color_from_u32(self.extra.custom_bg_bottom);
@@ -827,7 +847,7 @@ impl Desk {
             }
         }
 
-        // Accent Color Swatches + Custom ColorPicker
+        // Accent Color Swatches (Auto + 8 Presets) + Custom ColorPicker
         let b = self.setting(ui, i18n::tr("Accent color"));
         let dot_n = theme::ACCENT_PRESETS.len();
         let dot_step = ((b.width() - 56.) / dot_n as f32).clamp(22., 30.);
@@ -836,7 +856,19 @@ impl Desk {
             let on = self.extra.accent_preset as usize == idx;
             let (res, h) = hit(ui, ("accent-dot", idx), d, preset.name);
             let mut p = ui.painter();
-            p.fill(d.shrink(if on { 1. } else { 3. - h }), Corner::Capsule, Color::hex(preset.hex));
+            let dot_r = d.shrink(if on { 1. } else { 3. - h });
+            if let Some(hex) = preset.hex {
+                p.fill(dot_r, Corner::Capsule, Color::hex(hex));
+            } else {
+                // Auto dot: splits current theme accent and white to indicate automatic theme accent
+                p.gradient(
+                    dot_r,
+                    Corner::Capsule,
+                    theme::accent(),
+                    Color::hex(0xfaf9ff),
+                    vec2(1., 1.),
+                );
+            }
             if on {
                 p.stroke(d.expand(1.5), Corner::Capsule, 2., theme::text_primary());
             }

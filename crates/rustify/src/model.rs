@@ -226,10 +226,10 @@ pub struct Extras {
     /// 0 = macOS (Right), 1 = macOS (Left), 2 = Windows (Right)
     #[serde(default)]
     pub window_style: u8,
-    /// 0..7 = preset, 8 = custom RGB
+    /// 0..29 = Aeri (ytm-rs) theme preset, 30 = custom RGB
     #[serde(default)]
     pub theme_preset: u8,
-    /// 0..7 = preset, 8 = custom RGB
+    /// 0 = Auto (theme), 1..8 = accent preset, 9 = custom RGB
     #[serde(default)]
     pub accent_preset: u8,
     #[serde(default = "default_custom_accent")]

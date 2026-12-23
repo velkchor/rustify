@@ -188,12 +188,18 @@ impl Desk {
             // Compact floating pill
             2 => {
                 let bw = (w - 96.).clamp(520., 1180.);
-                (rect((w - bw) * 0.5, h - 98., bw, 86.), theme::corner(28.))
+                (
+                    rect((w - bw) * 0.5, h - 98., bw, 86.),
+                    theme::corner(style.bar_radius.min(28.)),
+                )
             }
             // Floating Glass (default)
             _ => {
                 let bw = (w - 32.).min(1610.);
-                (rect((w - bw) * 0.5, h - 108., bw, 94.), theme::corner(33.))
+                (
+                    rect((w - bw) * 0.5, h - 108., bw, 94.),
+                    theme::corner(style.bar_radius.max(6.)),
+                )
             }
         };
         let pane = ctx
@@ -316,11 +322,21 @@ impl Desk {
                     self.v.loading_done = None
                 }
             }
+            let side_corner = theme::corner(style.card_radius.max(8.) + 10.);
             Panel::new("sidebar", side)
                 .presence(chrome)
                 .padding(11.)
-                .corner(theme::corner(30.))
-                .show(ctx, |ui| self.side(ui, narrow));
+                .corner(side_corner)
+                .show(ctx, |ui| {
+                    if style.sidebar_solid {
+                        ui.painter().fill(
+                            side,
+                            side_corner,
+                            style.bg_bottom.fade(0.76),
+                        );
+                    }
+                    self.side(ui, narrow)
+                });
             self.toolbar(ctx, rect(left, top, main.width(), 52.), chrome);
         }
         if expand > 0.001 {
@@ -341,7 +357,13 @@ impl Desk {
         Panel::new("player", bar)
             .padding(0.)
             .corner(bar_corner)
-            .show(ctx, |ui| self.bar(ui, bar));
+            .show(ctx, |ui| {
+                if let Some(bc) = style.bar_color {
+                    let a = (style.bar_alpha * 0.72).clamp(0.08, 0.85);
+                    ui.painter().fill(bar, bar_corner, bc.fade(a));
+                }
+                self.bar(ui, bar)
+            });
         self.dj_panel(ctx);
         self.menu(ctx);
         self.credits_modal(ctx);
