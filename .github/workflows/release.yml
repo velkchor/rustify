@@ -112,6 +112,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+      - name: Build native Rust library (cargo-ndk for all 4 Android ABIs)
+        run: |
+          set -euo pipefail
+          NDK_HOME=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)
+          echo "Using ANDROID_NDK_HOME=$NDK_HOME"
+          export ANDROID_NDK_HOME="$NDK_HOME"
+          cargo install cargo-ndk --locked
+          cargo ndk \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            -t x86_64 \
+            -t x86 \
+            -o android/app/src/main/jniLibs \
+            build --release --manifest-path crates/spotirs-android/Cargo.toml
+          ls -lh android/app/src/main/jniLibs/*/libspotirs_android.so
       - name: Prepare launcher icon & build signed Mobile + TV APKs (all ABIs)
         env:
           VERSION: ${{ needs.version.outputs.version }}

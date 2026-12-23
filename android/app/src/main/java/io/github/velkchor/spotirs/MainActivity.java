@@ -65,11 +65,14 @@ public class MainActivity extends Activity {
     private Button updateActionBtn;
     private String pendingUpdateUrl;
     private String pendingUpdateTag;
+    private String engineStatus = "Rust engine loading…";
+    private String lastTrackTitle = "";
+    private String lastTrackArtist = "";
     private int currentTab = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean polling = true;
 
-    private final TextView[] navItems = new TextView[4];
+    private final TextView[] navItems = new TextView[5];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -170,7 +173,7 @@ public class MainActivity extends Activity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(Color.parseColor("#0C1015"));
         nav.setPadding(dp(4), dp(8), dp(4), dp(10));
-        String[] labels = {"Home", "Search", "Library", "Settings"};
+        String[] labels = {"Home", "Search", "Library", "AI", "Settings"};
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             TextView tv = makeText(labels[i], 12, i == 0 ? ACCENT : TEXT_MUTED, true);
@@ -184,6 +187,17 @@ public class MainActivity extends Activity {
         root.addView(nav);
 
         setContentView(root);
+        if (NativeBridge.isLoaded()) {
+            try {
+                String info = NativeBridge.nativeInit(getFilesDir().getAbsolutePath());
+                JSONObject obj = new JSONObject(info);
+                engineStatus = "Rust v" + obj.optString("version") + " (" + obj.optString("arch") + ") · 81 langs";
+            } catch (Throwable e) {
+                engineStatus = "Rust engine loaded";
+            }
+        } else {
+            engineStatus = "Fallback mode (native lib unavailable)";
+        }
         startPlaybackService();
         showTab(0);
         startDesktopPoll();
@@ -219,6 +233,7 @@ public class MainActivity extends Activity {
         if (index == 0) buildHome(page);
         else if (index == 1) buildSearch(page);
         else if (index == 2) buildLibrary(page);
+        else if (index == 3) buildAi(page);
         else buildSettings(page);
 
         sv.addView(page);
@@ -361,8 +376,64 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void buildAi(LinearLayout page) {
+        page.addView(makeText("Spotirs AI", 26, TEXT_PRI, true));
+        page.addView(makeSpacer(4));
+        page.addView(makeText(engineStatus, 12.5f, ACCENT, false));
+        page.addView(makeSpacer(14));
+
+        TextView replyBox = makeText(
+                "Selam! İsmimi/notlarımı hatırlayabilirim veya 'durdur', 'sonraki', 'ne çalıyor', '<şarkı> çal' yazabilirsin.",
+                14, TEXT_PRI, false);
+        replyBox.setBackground(roundBox(SURFACE, dp(16), Color.parseColor("#2A2EE89B"), 1));
+        replyBox.setPadding(dp(16), dp(16), dp(16), dp(16));
+        page.addView(replyBox);
+        page.addView(makeSpacer(12));
+
+        EditText input = new EditText(this);
+        input.setHint("ismim Emir  ·  hatırla: synthwave  ·  Daft Punk çal");
+        input.setHintTextColor(TEXT_MUTED);
+        input.setTextColor(TEXT_PRI);
+        input.setSingleLine(true);
+        input.setPadding(dp(16), dp(12), dp(16), dp(12));
+        input.setBackground(roundBox(SURFACE_ALT, dp(24), Color.parseColor("#25FFFFFF"), 1));
+        page.addView(input);
+        page.addView(makeSpacer(10));
+
+        Button send = makePillButton("Send to Spotirs AI", ACCENT, BG_DARK);
+        send.setOnClickListener(v -> {
+            String p = input.getText().toString().trim();
+            input.setText("");
+            if (!NativeBridge.isLoaded()) {
+                replyBox.setText("Native Rust AI engine not loaded on this build.");
+                return;
+            }
+            try {
+                String raw = NativeBridge.nativeAiPrompt(p, lastTrackTitle, lastTrackArtist);
+                JSONObject r = new JSONObject(raw);
+                String action = r.optString("action", "reply");
+                replyBox.setText(r.optString("reply", "Done."));
+                if ("pause".equals(action) || "resume".equals(action)) {
+                    webView.evaluateJavascript("document.querySelector('[data-testid=\"control-button-playpause\"]')?.click()", null);
+                } else if ("next".equals(action)) {
+                    webView.evaluateJavascript("document.querySelector('[data-testid=\"control-button-skip-forward\"]')?.click()", null);
+                } else if ("prev".equals(action)) {
+                    webView.evaluateJavascript("document.querySelector('[data-testid=\"control-button-skip-back\"]')?.click()", null);
+                } else if ("search".equals(action)) {
+                    String target = r.optString("target", p);
+                    openUrl("https://open.spotify.com/search/" + android.net.Uri.encode(target));
+                }
+            } catch (Exception ex) {
+                replyBox.setText("AI error: " + ex.getMessage());
+            }
+        });
+        page.addView(send);
+    }
+
     private void buildSettings(LinearLayout page) {
         page.addView(makeText("Settings", 26, TEXT_PRI, true));
+        page.addView(makeSpacer(4));
+        page.addView(makeText(engineStatus, 12.5f, ACCENT, false));
         page.addView(makeSpacer(14));
 
         // Desktop Host Card
@@ -479,6 +550,8 @@ public class MainActivity extends Activity {
                                 long dur = o.optLong("duration_ms", 1);
                                 int pct = dur > 0 ? (int) Math.min(1000, (pos * 1000) / dur) : 0;
                                 if (!t.isEmpty()) {
+                                    lastTrackTitle = t;
+                                    lastTrackArtist = a;
                                     handler.post(() -> {
                                         miniTitle.setText(t);
                                         miniArtist.setText(a.isEmpty() ? "Spotirs Desktop" : a);
