@@ -1,0 +1,29 @@
+# Maintainer: velkchor <https://github.com/velkchor>
+pkgname=spotirs-bin
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, scrobbling, and Pro EQ"
+arch=('x86_64' 'aarch64')
+url="https://github.com/velkchor/spotirs"
+license=('MIT')
+depends=('alsa-lib' 'openssl' 'gcc-libs' 'zstd' 'zlib' 'libxkbcommon' 'libx11' 'wayland' 'vulkan-icd-loader')
+optdepends=(
+  'xdg-utils: open external links'
+  'zenity: folder and backup file picker'
+  'kdialog: KDE folder and backup file picker'
+)
+provides=('spotirs')
+conflicts=('spotirs')
+source_x86_64=("https://github.com/velkchor/spotirs/releases/download/v${pkgver}/spotirs-${pkgver}-linux-x86_64.tar.gz")
+source_aarch64=("https://github.com/velkchor/spotirs/releases/download/v${pkgver}/spotirs-${pkgver}-linux-aarch64.tar.gz")
+sha256sums_x86_64=('PENDING_RELEASE_SHA256_LINUX_X64_TAR')
+sha256sums_aarch64=('PENDING_RELEASE_SHA256_LINUX_ARM64_TAR')
+
+package() {
+  cd "${srcdir}/spotirs-${pkgver}-linux-${CARCH}"
+  install -Dm755 usr/bin/Spotirs "${pkgdir}/usr/bin/Spotirs"
+  install -Dm755 usr/bin/spotirs-cli "${pkgdir}/usr/bin/spotirs-cli"
+  install -Dm644 usr/share/applications/spotirs.desktop "${pkgdir}/usr/share/applications/spotirs.desktop"
+  install -Dm644 usr/share/icons/hicolor/512x512/apps/spotirs.png "${pkgdir}/usr/share/icons/hicolor/512x512/apps/spotirs.png"
+  install -Dm644 usr/share/doc/spotirs/LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

@@ -1,0 +1,41 @@
+app-id: io.github.velkchor.Spotirs
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: Spotirs
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --own-name=org.mpris.MediaPlayer2.spotirs
+  - --talk-name=org.freedesktop.Notifications
+  - --filesystem=xdg-music:ro
+  - --filesystem=xdg-download:create
+  - --filesystem=xdg-run/discord-ipc-0
+modules:
+  - name: spotirs
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 usr/bin/Spotirs /app/bin/Spotirs
+      - install -Dm755 usr/bin/spotirs-cli /app/bin/spotirs-cli
+      - install -Dm644 usr/share/icons/hicolor/512x512/apps/spotirs.png /app/share/icons/hicolor/512x512/apps/io.github.velkchor.Spotirs.png
+      - install -Dm644 io.github.velkchor.Spotirs.desktop /app/share/applications/io.github.velkchor.Spotirs.desktop
+      - install -Dm644 io.github.velkchor.Spotirs.metainfo.xml /app/share/metainfo/io.github.velkchor.Spotirs.metainfo.xml
+    sources:
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/velkchor/spotirs/releases/download/v0.2.0/spotirs-0.2.0-linux-x86_64.tar.gz
+        sha256: PENDING_RELEASE_SHA256_LINUX_X64_TAR
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/velkchor/spotirs/releases/download/v0.2.0/spotirs-0.2.0-linux-aarch64.tar.gz
+        sha256: PENDING_RELEASE_SHA256_LINUX_ARM64_TAR
+      - type: file
+        path: io.github.velkchor.Spotirs.desktop
+      - type: file
+        path: io.github.velkchor.Spotirs.metainfo.xml

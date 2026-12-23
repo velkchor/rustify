@@ -22,7 +22,7 @@ jobs:
           VERSION=$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building Rustify $VERSION"
+          echo "Building Spotirs $VERSION"
 
   windows:
     needs: version
@@ -49,12 +49,12 @@ jobs:
         run: cargo build --release --workspace --target ${{ matrix.target }}
       - name: Package & verify SHA-256 (${{ matrix.arch }})
         shell: pwsh
-        run: ./scripts/package-windows.ps1 -Arch ${{ matrix.arch }} -BinaryPath "target/${{ matrix.target }}/release/Rustify.exe"
+        run: ./scripts/package-windows.ps1 -Arch ${{ matrix.arch }} -BinaryPath "target/${{ matrix.target }}/release/Spotirs.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: windows-${{ matrix.arch }}
           path: |
-            dist/windows/Rustify-*-windows-${{ matrix.arch }}*.exe
+            dist/windows/Spotirs-*-windows-${{ matrix.arch }}*.exe
             dist/windows/SHA256SUMS-windows-${{ matrix.arch }}.txt
 
   linux:
@@ -97,7 +97,7 @@ jobs:
             dist/linux/*.pkg.tar.zst
             dist/linux/*.AppImage
             dist/linux/*.tar.gz
-            dist/linux/Rustify-*-linux-${{ matrix.arch }}
+            dist/linux/Spotirs-*-linux-${{ matrix.arch }}
             dist/linux/SHA256SUMS-linux-${{ matrix.arch }}.txt
 
   release:
@@ -147,13 +147,13 @@ jobs:
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Rustify ${VERSION}" --notes-file RELEASE_NOTES.md
+              --title "Spotirs ${VERSION}" --notes-file RELEASE_NOTES.md
             gh release upload "$TAG" release-final/* --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" release-final/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "Rustify ${VERSION}" \
+              --title "Spotirs ${VERSION}" \
               --notes-file RELEASE_NOTES.md
           fi
       - uses: actions/checkout@v4

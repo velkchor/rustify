@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Spotirs
+GenericName=Music Player
+Comment=Ultra-fast native Rust Spotify desktop client
+Exec=Spotirs
+Icon=io.github.velkchor.Spotirs
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;spotify;rust;player;streaming;equalizer;scrobbling;
+StartupNotify=true

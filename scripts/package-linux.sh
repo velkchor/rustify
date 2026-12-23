@@ -30,8 +30,8 @@ case "$ARCH" in
 esac
 
 TARGET="${CARGO_TARGET_DIR:-$ROOT/target}"
-BIN="${1:-$TARGET/release/Rustify}"
-CLI="${2:-$TARGET/release/rustify-cli}"
+BIN="${1:-$TARGET/release/Spotirs}"
+CLI="${2:-$TARGET/release/spotirs-cli}"
 OUT="${OUT:-$ROOT/dist/linux}"
 
 test -f "$BIN" || { echo "missing binary: $BIN"; exit 1; }
@@ -42,39 +42,39 @@ trap 'rm -rf "$WORK"' EXIT
 COMMON="$WORK/common"
 mkdir -p "$COMMON/usr/bin" "$COMMON/usr/share/applications" \
          "$COMMON/usr/share/icons/hicolor/512x512/apps" \
-         "$COMMON/usr/share/doc/rustify"
+         "$COMMON/usr/share/doc/spotirs"
 
-install -m 755 "$BIN" "$COMMON/usr/bin/Rustify"
-install -m 755 "$CLI" "$COMMON/usr/bin/rustify-cli"
-strip --strip-unneeded "$COMMON/usr/bin/Rustify" "$COMMON/usr/bin/rustify-cli" 2>/dev/null || true
-install -m 755 "$COMMON/usr/bin/Rustify" "$OUT/Rustify-${VERSION}-linux-${ARCH}"
-install -m 644 "$ROOT/assets/rustify_logo.png" "$COMMON/usr/share/icons/hicolor/512x512/apps/rustify.png"
-install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/rustify/README.md"
-install -m 644 "$ROOT/LINUX.md" "$COMMON/usr/share/doc/rustify/LINUX.md"
-install -m 644 "$ROOT/LICENSE" "$COMMON/usr/share/doc/rustify/LICENSE"
-if [ -f "$ROOT/crates/rustify-core/src/playplay/data/NOTICE.md" ]; then
-    install -m 644 "$ROOT/crates/rustify-core/src/playplay/data/NOTICE.md" "$COMMON/usr/share/doc/rustify/PLAYPLAY_NOTICE.md"
+install -m 755 "$BIN" "$COMMON/usr/bin/Spotirs"
+install -m 755 "$CLI" "$COMMON/usr/bin/spotirs-cli"
+strip --strip-unneeded "$COMMON/usr/bin/Spotirs" "$COMMON/usr/bin/spotirs-cli" 2>/dev/null || true
+install -m 755 "$COMMON/usr/bin/Spotirs" "$OUT/Spotirs-${VERSION}-linux-${ARCH}"
+install -m 644 "$ROOT/assets/spotirs_logo.png" "$COMMON/usr/share/icons/hicolor/512x512/apps/spotirs.png"
+install -m 644 "$ROOT/README.md" "$COMMON/usr/share/doc/spotirs/README.md"
+install -m 644 "$ROOT/LINUX.md" "$COMMON/usr/share/doc/spotirs/LINUX.md"
+install -m 644 "$ROOT/LICENSE" "$COMMON/usr/share/doc/spotirs/LICENSE"
+if [ -f "$ROOT/crates/spotirs-core/src/playplay/data/NOTICE.md" ]; then
+    install -m 644 "$ROOT/crates/spotirs-core/src/playplay/data/NOTICE.md" "$COMMON/usr/share/doc/spotirs/PLAYPLAY_NOTICE.md"
 fi
 
-cat > "$COMMON/usr/share/applications/rustify.desktop" <<'EOF'
+cat > "$COMMON/usr/share/applications/spotirs.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Rustify
+Name=Spotirs
 GenericName=Music Player
 Comment=Independent Spotify client
-Exec=Rustify
-Icon=rustify
+Exec=Spotirs
+Icon=spotirs
 Terminal=false
 Categories=AudioVideo;Audio;Player;
 Keywords=music;spotify;player;streaming;
 StartupNotify=true
 EOF
 
-cat > "$COMMON/usr/share/doc/rustify/copyright" <<EOF
-Rustify ${VERSION}
-Copyright (c) 2026 Rustify contributors
+cat > "$COMMON/usr/share/doc/spotirs/copyright" <<EOF
+Spotirs ${VERSION}
+Copyright (c) 2026 Spotirs contributors
 
-MIT License (full text in /usr/share/doc/rustify/LICENSE)
+MIT License (full text in /usr/share/doc/spotirs/LICENSE)
 
 Third-party notices:
 The compiled binary embeds PlayPlay clean-room resources derived from
@@ -88,29 +88,29 @@ cp -a "$COMMON" "$WORK/deb"
 mkdir -p "$WORK/deb/DEBIAN"
 SIZE=$(du -sk "$COMMON" | cut -f1)
 cat > "$WORK/deb/DEBIAN/control" <<EOF
-Package: rustify
+Package: spotirs
 Version: ${VERSION}
 Section: sound
 Priority: optional
 Architecture: ${DEB_ARCH}
-Maintainer: Rustify <rustify@localhost>
+Maintainer: Spotirs <spotirs@localhost>
 Installed-Size: ${SIZE}
 Depends: libc6 (>= ${GLIBC_MIN}), libasound2t64, libssl3t64, libgcc-s1, libzstd1, zlib1g, libxkbcommon0, libx11-6, libwayland-client0, libvulkan1
 Recommends: xdg-utils, zenity | kdialog, mesa-vulkan-drivers
 Description: Independent Spotify client with Liquid Glass UI
- Rustify is a native Spotify client built in Rust with its own playback engine.
+ Spotirs is a native Spotify client built in Rust with its own playback engine.
  It supports browsing, search, library, playlists, offline downloads, queue/autoplay,
  lyrics, 20 languages, equalizer with effects, local files and Discord Rich Presence.
 EOF
-dpkg-deb --build --root-owner-group "$WORK/deb" "$OUT/rustify_${VERSION}_${DEB_ARCH}.deb" >/dev/null
+dpkg-deb --build --root-owner-group "$WORK/deb" "$OUT/spotirs_${VERSION}_${DEB_ARCH}.deb" >/dev/null
 
 # RPM
-mkdir -p "$WORK/rpm-src/rustify-${VERSION}" "$WORK/rpmbuild/SPECS" "$WORK/rpmbuild/SOURCES"
-cp -a "$COMMON/." "$WORK/rpm-src/rustify-${VERSION}/"
-tar -C "$WORK/rpm-src" -czf "$WORK/rpmbuild/SOURCES/rustify-${VERSION}.tar.gz" "rustify-${VERSION}"
-cat > "$WORK/rpmbuild/SPECS/rustify.spec" <<EOF
+mkdir -p "$WORK/rpm-src/spotirs-${VERSION}" "$WORK/rpmbuild/SPECS" "$WORK/rpmbuild/SOURCES"
+cp -a "$COMMON/." "$WORK/rpm-src/spotirs-${VERSION}/"
+tar -C "$WORK/rpm-src" -czf "$WORK/rpmbuild/SOURCES/spotirs-${VERSION}.tar.gz" "spotirs-${VERSION}"
+cat > "$WORK/rpmbuild/SPECS/spotirs.spec" <<EOF
 %global debug_package %{nil}
-Name: rustify
+Name: spotirs
 Version: ${VERSION}
 Release: 1
 Summary: Independent Spotify client with Liquid Glass UI
@@ -119,41 +119,41 @@ BuildArch: ${RPM_ARCH}
 Source0: %{name}-%{version}.tar.gz
 Requires: glibc >= ${GLIBC_MIN}, alsa-lib, openssl-libs, libgcc, zstd, zlib, libxkbcommon, libX11, wayland-client, vulkan-loader
 %description
-Rustify is a native Spotify client built in Rust with its own playback engine.
+Spotirs is a native Spotify client built in Rust with its own playback engine.
 It supports browsing, search, library, playlists, offline downloads, queue/autoplay,
 lyrics, 20 languages, equalizer with effects, local files and Discord Rich Presence.
 %prep
 %setup -q
 %build
 %install
-mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/512x512/apps %{buildroot}/usr/share/doc/rustify
-install -m 0755 usr/bin/Rustify %{buildroot}/usr/bin/Rustify
-install -m 0755 usr/bin/rustify-cli %{buildroot}/usr/bin/rustify-cli
-install -m 0644 usr/share/applications/rustify.desktop %{buildroot}/usr/share/applications/rustify.desktop
-install -m 0644 usr/share/icons/hicolor/512x512/apps/rustify.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/rustify.png
-cp -a usr/share/doc/rustify/. %{buildroot}/usr/share/doc/rustify/
+mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/512x512/apps %{buildroot}/usr/share/doc/spotirs
+install -m 0755 usr/bin/Spotirs %{buildroot}/usr/bin/Spotirs
+install -m 0755 usr/bin/spotirs-cli %{buildroot}/usr/bin/spotirs-cli
+install -m 0644 usr/share/applications/spotirs.desktop %{buildroot}/usr/share/applications/spotirs.desktop
+install -m 0644 usr/share/icons/hicolor/512x512/apps/spotirs.png %{buildroot}/usr/share/icons/hicolor/512x512/apps/spotirs.png
+cp -a usr/share/doc/spotirs/. %{buildroot}/usr/share/doc/spotirs/
 %files
-/usr/bin/Rustify
-/usr/bin/rustify-cli
-/usr/share/applications/rustify.desktop
-/usr/share/icons/hicolor/512x512/apps/rustify.png
-/usr/share/doc/rustify
+/usr/bin/Spotirs
+/usr/bin/spotirs-cli
+/usr/share/applications/spotirs.desktop
+/usr/share/icons/hicolor/512x512/apps/spotirs.png
+/usr/share/doc/spotirs
 %changelog
-* Tue Dec 22 2026 Rustify <rustify@localhost> - ${VERSION}-1
-- Rustify ${VERSION} (${RPM_ARCH})
+* Tue Dec 22 2026 Spotirs <spotirs@localhost> - ${VERSION}-1
+- Spotirs ${VERSION} (${RPM_ARCH})
 EOF
-rpmbuild --define "_topdir $WORK/rpmbuild" -bb "$WORK/rpmbuild/SPECS/rustify.spec" > "$WORK/rpmbuild.log" 2>&1 || { tail -60 "$WORK/rpmbuild.log"; exit 1; }
-cp "$(find "$WORK/rpmbuild/RPMS" -name '*.rpm' | head -1)" "$OUT/rustify-${VERSION}-1.${RPM_ARCH}.rpm"
+rpmbuild --define "_topdir $WORK/rpmbuild" -bb "$WORK/rpmbuild/SPECS/spotirs.spec" > "$WORK/rpmbuild.log" 2>&1 || { tail -60 "$WORK/rpmbuild.log"; exit 1; }
+cp "$(find "$WORK/rpmbuild/RPMS" -name '*.rpm' | head -1)" "$OUT/spotirs-${VERSION}-1.${RPM_ARCH}.rpm"
 
 # Portable tar.gz with per-user install.sh setup script
-mkdir -p "$WORK/tar/rustify-${VERSION}-linux-${ARCH}"
-cp "$COMMON/usr/bin/Rustify" "$COMMON/usr/bin/rustify-cli" "$ROOT/assets/rustify_logo.png" \
-   "$ROOT/README.md" "$ROOT/LINUX.md" "$ROOT/LICENSE" "$COMMON/usr/share/doc/rustify/copyright" \
-   "$WORK/tar/rustify-${VERSION}-linux-${ARCH}/"
-if [ -f "$COMMON/usr/share/doc/rustify/PLAYPLAY_NOTICE.md" ]; then
-    cp "$COMMON/usr/share/doc/rustify/PLAYPLAY_NOTICE.md" "$WORK/tar/rustify-${VERSION}-linux-${ARCH}/"
+mkdir -p "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}"
+cp "$COMMON/usr/bin/Spotirs" "$COMMON/usr/bin/spotirs-cli" "$ROOT/assets/spotirs_logo.png" \
+   "$ROOT/README.md" "$ROOT/LINUX.md" "$ROOT/LICENSE" "$COMMON/usr/share/doc/spotirs/copyright" \
+   "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}/"
+if [ -f "$COMMON/usr/share/doc/spotirs/PLAYPLAY_NOTICE.md" ]; then
+    cp "$COMMON/usr/share/doc/spotirs/PLAYPLAY_NOTICE.md" "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}/"
 fi
-cat > "$WORK/tar/rustify-${VERSION}-linux-${ARCH}/install.sh" <<'EOF'
+cat > "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}/install.sh" <<'EOF'
 #!/bin/sh
 set -eu
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -161,34 +161,34 @@ PREFIX="${PREFIX:-$HOME/.local}"
 BIN="$PREFIX/bin"
 DATA="${XDG_DATA_HOME:-$PREFIX/share}"
 mkdir -p "$BIN" "$DATA/applications" "$DATA/icons/hicolor/512x512/apps"
-install -m 755 "$DIR/Rustify" "$BIN/Rustify"
-install -m 755 "$DIR/rustify-cli" "$BIN/rustify-cli"
-install -m 644 "$DIR/rustify_logo.png" "$DATA/icons/hicolor/512x512/apps/rustify.png"
-cat > "$DATA/applications/rustify.desktop" <<DESKTOP
+install -m 755 "$DIR/Spotirs" "$BIN/Spotirs"
+install -m 755 "$DIR/spotirs-cli" "$BIN/spotirs-cli"
+install -m 644 "$DIR/spotirs_logo.png" "$DATA/icons/hicolor/512x512/apps/spotirs.png"
+cat > "$DATA/applications/spotirs.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Rustify
+Name=Spotirs
 Comment=Independent Spotify client
-Exec="$BIN/Rustify"
-Icon=rustify
+Exec="$BIN/Spotirs"
+Icon=spotirs
 Terminal=false
 Categories=AudioVideo;Audio;Player;
 StartupNotify=true
 DESKTOP
-chmod 644 "$DATA/applications/rustify.desktop"
-echo "Installed: $BIN/Rustify"
+chmod 644 "$DATA/applications/spotirs.desktop"
+echo "Installed: $BIN/Spotirs"
 EOF
-chmod 755 "$WORK/tar/rustify-${VERSION}-linux-${ARCH}/Rustify" "$WORK/tar/rustify-${VERSION}-linux-${ARCH}/rustify-cli" "$WORK/tar/rustify-${VERSION}-linux-${ARCH}/install.sh"
-tar -C "$WORK/tar" -czf "$OUT/rustify-${VERSION}-linux-${ARCH}.tar.gz" "rustify-${VERSION}-linux-${ARCH}"
+chmod 755 "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}/Spotirs" "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}/spotirs-cli" "$WORK/tar/spotirs-${VERSION}-linux-${ARCH}/install.sh"
+tar -C "$WORK/tar" -czf "$OUT/spotirs-${VERSION}-linux-${ARCH}.tar.gz" "spotirs-${VERSION}-linux-${ARCH}"
 
 # AppImage
 APPDIR="$WORK/AppDir"
-mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/512x512/apps" "$APPDIR/usr/share/doc/rustify"
+mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/512x512/apps" "$APPDIR/usr/share/doc/spotirs"
 cp -a "$COMMON/." "$APPDIR/"
-cp "$COMMON/usr/share/applications/rustify.desktop" "$APPDIR/rustify.desktop"
-cp "$ROOT/assets/rustify_logo.png" "$APPDIR/rustify.png"
-cp "$ROOT/assets/rustify_logo.png" "$APPDIR/.DirIcon"
-printf '#!/bin/sh\nset -e\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/Rustify" "$@"\n' > "$APPDIR/AppRun"
+cp "$COMMON/usr/share/applications/spotirs.desktop" "$APPDIR/spotirs.desktop"
+cp "$ROOT/assets/spotirs_logo.png" "$APPDIR/spotirs.png"
+cp "$ROOT/assets/spotirs_logo.png" "$APPDIR/.DirIcon"
+printf '#!/bin/sh\nset -e\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/Spotirs" "$@"\n' > "$APPDIR/AppRun"
 chmod 755 "$APPDIR/AppRun"
 TOOLS="${TOOLS:-$ROOT/dist/.cache-tools}"
 mkdir -p "$TOOLS"
@@ -198,25 +198,25 @@ if [ ! -x "$APPIMAGETOOL" ]; then
         "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${APPIMAGE_ARCH}.AppImage"
     chmod +x "$APPIMAGETOOL"
 fi
-ARCH="${APPIMAGE_ARCH}" APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --no-appstream "$APPDIR" "$OUT/Rustify-${VERSION}-${APPIMAGE_ARCH}.AppImage" > "$WORK/appimagetool.log" 2>&1 || { cat "$WORK/appimagetool.log"; exit 1; }
+ARCH="${APPIMAGE_ARCH}" APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --no-appstream "$APPDIR" "$OUT/Spotirs-${VERSION}-${APPIMAGE_ARCH}.AppImage" > "$WORK/appimagetool.log" 2>&1 || { cat "$WORK/appimagetool.log"; exit 1; }
 
 # Arch Linux
 AROOT="$WORK/arch"
-mkdir -p "$AROOT/usr/bin" "$AROOT/usr/share/applications" "$AROOT/usr/share/icons/hicolor/512x512/apps" "$AROOT/usr/share/doc/rustify"
-cp "$COMMON/usr/bin/Rustify" "$COMMON/usr/bin/rustify-cli" "$AROOT/usr/bin/"
-cp "$COMMON/usr/share/applications/rustify.desktop" "$AROOT/usr/share/applications/"
-cp "$COMMON/usr/share/icons/hicolor/512x512/apps/rustify.png" "$AROOT/usr/share/icons/hicolor/512x512/apps/"
-cp -a "$COMMON/usr/share/doc/rustify/." "$AROOT/usr/share/doc/rustify/"
+mkdir -p "$AROOT/usr/bin" "$AROOT/usr/share/applications" "$AROOT/usr/share/icons/hicolor/512x512/apps" "$AROOT/usr/share/doc/spotirs"
+cp "$COMMON/usr/bin/Spotirs" "$COMMON/usr/bin/spotirs-cli" "$AROOT/usr/bin/"
+cp "$COMMON/usr/share/applications/spotirs.desktop" "$AROOT/usr/share/applications/"
+cp "$COMMON/usr/share/icons/hicolor/512x512/apps/spotirs.png" "$AROOT/usr/share/icons/hicolor/512x512/apps/"
+cp -a "$COMMON/usr/share/doc/spotirs/." "$AROOT/usr/share/doc/spotirs/"
 BUILDDATE=$(date +%s)
 SIZE=$(du -sb "$AROOT" | cut -f1)
 cat > "$AROOT/.PKGINFO" <<EOF
 # Generated by package script
-pkgname = rustify
-pkgbase = rustify
+pkgname = spotirs
+pkgbase = spotirs
 pkgver = ${VERSION}-1
 pkgdesc = Independent Spotify client with Liquid Glass UI
 builddate = ${BUILDDATE}
-packager = Rustify <rustify@localhost>
+packager = Spotirs <spotirs@localhost>
 size = ${SIZE}
 arch = ${PACMAN_ARCH}
 license = MIT
@@ -238,26 +238,26 @@ optdepend = mesa: software Vulkan fallback
 EOF
 cat > "$AROOT/.BUILDINFO" <<EOF
 format = 2
-pkgname = rustify
-pkgbase = rustify
+pkgname = spotirs
+pkgbase = spotirs
 pkgver = ${VERSION}-1
 pkgarch = ${PACMAN_ARCH}
-packager = Rustify <rustify@localhost>
+packager = Spotirs <spotirs@localhost>
 builddate = ${BUILDDATE}
 builddir = /build
 EOF
 (cd "$AROOT" && LC_ALL=C.UTF-8 bsdtar --format=mtree --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' --uid 0 --gid 0 -czf "$WORK/mtree" .)
 mv "$WORK/mtree" "$AROOT/.MTREE"
-tar --zstd --numeric-owner --owner=0 --group=0 -cf "$OUT/rustify-${VERSION}-1-${PACMAN_ARCH}.pkg.tar.zst" -C "$AROOT" .PKGINFO .BUILDINFO .MTREE usr
+tar --zstd --numeric-owner --owner=0 --group=0 -cf "$OUT/spotirs-${VERSION}-1-${PACMAN_ARCH}.pkg.tar.zst" -C "$AROOT" .PKGINFO .BUILDINFO .MTREE usr
 
 (
   cd "$OUT"
-  sha256sum "rustify_${VERSION}_${DEB_ARCH}.deb" \
-            "rustify-${VERSION}-1.${RPM_ARCH}.rpm" \
-            "rustify-${VERSION}-1-${PACMAN_ARCH}.pkg.tar.zst" \
-            "rustify-${VERSION}-linux-${ARCH}.tar.gz" \
-            "Rustify-${VERSION}-${APPIMAGE_ARCH}.AppImage" \
-            "Rustify-${VERSION}-linux-${ARCH}" > "SHA256SUMS-linux-${ARCH}.txt"
+  sha256sum "spotirs_${VERSION}_${DEB_ARCH}.deb" \
+            "spotirs-${VERSION}-1.${RPM_ARCH}.rpm" \
+            "spotirs-${VERSION}-1-${PACMAN_ARCH}.pkg.tar.zst" \
+            "spotirs-${VERSION}-linux-${ARCH}.tar.gz" \
+            "Spotirs-${VERSION}-${APPIMAGE_ARCH}.AppImage" \
+            "Spotirs-${VERSION}-linux-${ARCH}" > "SHA256SUMS-linux-${ARCH}.txt"
   sha256sum -c "SHA256SUMS-linux-${ARCH}.txt"
 )
 ls -lh "$OUT" | tail -14

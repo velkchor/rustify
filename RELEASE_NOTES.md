@@ -1,21 +1,21 @@
-# Rustify 0.1.6
+# Spotirs 0.2.0
 
 ## What’s new
 
-- Added all 30 official **Aeri (`ytm-rs`)** themes natively to Rustify (`Aeri`, `Classic`, `Apple Music`, `Apple Music Refine`, `AppleTify`, `Burn`, `Clarity`, `Colorful Vocals`, `Darky`, `Dynamic Background`, `Even Better Lyrics Plus`, `Expressive`, `Fluent`, `Glassy Blur`, `Lucid`, `Lyric Glow`, `Material 3`, `Minimal`, `Minimalism Music`, `ModernPlayer`, `Opacity Based Karaoke`, `reCover`, `Spicy for YouTube Music`, `Spinning Record`, `Spotifont`, `Spotlight`, `Sustain`, `EqualTweaks`, `Better-YTM`, `YouTube TV`)
-- Faithful theme behaviors: animated Kawarp cover drift, full-bleed covers, Classic flat accent gradient, Spinning Record circular vinyl platter, Colorful Vocals 10-color lines, Lyric Glow backlit highlights, per-theme corner radii, solid/glass sidebars, and dynamic cover-driven Auto accent
-- All existing per-control customization settings preserved (Custom background colors, Accent swatches + picker, Surface style, Glass opacity, Blur intensity, Ambient glow, Wallpaper darkness, Corner roundness, Font size, Sidebar side, Player bar style, macOS/Windows window buttons)
+- Renamed to **Spotirs** (`Spotify` + `.rs`) with reliable in-app auto-updating (fixes tray close interception, read-only directory fallback, and Windows file-lock retry swap) plus automatic session/settings migration
+- Instant **Wrapped** local listening statistics (Daily / Weekly / Monthly / Yearly / All-time top artists, top tracks, 24h rhythm, streak) with built-in **Last.fm** and **ListenBrainz** real-time scrobbling
+- Deeply upgraded **30 Aeri themes** (per-theme surfaces, borders, sidebars, Now Playing stage, and live miniature preview cards) + **Playlist Deduplicator** & **`.json` / `.m3u8` / `.csv` Backup & Restore** + **winget / Scoop / AUR / Flatpak** manifests
 
 ## Updating
 
-Choose **Update Now** when prompted or open **Settings → Check for updates**. Rustify automatically fetches the right binary for your OS & architecture from GitHub Releases and verifies it against `SHA256SUMS.txt` before installing.
+Choose **Update Now** when prompted or open **Settings → Check for updates**. Spotirs automatically fetches the right binary for your OS & architecture from GitHub Releases, verifies it against `SHA256SUMS.txt`, and relaunches cleanly.
 
 ## Downloads
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Rustify-0.1.6-windows-x86_64-Setup.exe`, `Rustify-0.1.6-windows-arm64-Setup.exe`, portable `.exe` builds |
+| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.2.0-windows-x86_64-Setup.exe`, `Spotirs-0.2.0-windows-arm64-Setup.exe`, portable `.exe` builds |
 | Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb` (Ubuntu/Debian/Mint/Pop!_OS), `.rpm` (Fedora/RHEL/openSUSE), `.pkg.tar.zst` (Arch/Manjaro), `.AppImage` (universal), `.tar.gz` (with `install.sh`), and standalone binaries |
 | Verification | All platforms | `SHA256SUMS.txt` |
 
-[License and third-party resources](https://github.com/velkchor/rustify/tree/v0.1.6#license-and-third-party-resources)
+[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.2.0#license-and-third-party-resources)

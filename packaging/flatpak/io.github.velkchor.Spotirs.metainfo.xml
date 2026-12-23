@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.velkchor.Spotirs</id>
+  <name>Spotirs</name>
+  <summary>Ultra-fast native Rust Spotify desktop client</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Spotirs is a lightweight, zero-Electron Spotify desktop client written in Rust with a custom
+      Ogg Vorbis/FLAC audio engine and a 60 FPS wgpu Liquid Glass GPU interface.
+    </p>
+    <ul>
+      <li>30 deeply customized Aeri themes plus full UI appearance controls</li>
+      <li>Instant Wrapped local listening statistics with Last.fm and ListenBrainz scrobbling</li>
+      <li>Playlist Deduplicator and local JSON / M3U8 / CSV backup and restore</li>
+      <li>12-band Pro Equalizer with live spectrum analyzer and 7 DSP effects</li>
+      <li>Offline track and playlist downloads plus 20 languages with auto-detection</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.velkchor.Spotirs.desktop</launchable>
+  <url type="homepage">https://github.com/velkchor/spotirs</url>
+  <url type="bugtracker">https://github.com/velkchor/spotirs/issues</url>
+  <releases>
+    <release version="0.2.0" date="2026-12-23"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

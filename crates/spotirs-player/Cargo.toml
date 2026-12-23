@@ -1,0 +1,12 @@
+[package]
+name = "spotirs-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+spotirs-core = { path = "../spotirs-core" }
+spotirs-audio = { path = "../spotirs-audio" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true

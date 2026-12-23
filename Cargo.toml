@@ -1,16 +1,16 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/rustify-proto",
-    "crates/rustify-core",
-    "crates/rustify-audio",
-    "crates/rustify-player",
-    "crates/rustify-cli",
-    "crates/rustify",
+    "crates/spotirs-proto",
+    "crates/spotirs-core",
+    "crates/spotirs-audio",
+    "crates/spotirs-player",
+    "crates/spotirs-cli",
+    "crates/spotirs",
 ]
 
 [workspace.package]
-version = "0.1.6"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 

@@ -1,0 +1,17 @@
+[package]
+name = "spotirs-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "spotirs-cli"
+path = "src/main.rs"
+
+[dependencies]
+spotirs-core = { path = "../spotirs-core" }
+spotirs-proto = { path = "../spotirs-proto" }
+spotirs-audio = { path = "../spotirs-audio" }
+spotirs-player = { path = "../spotirs-player" }
+serde_json.workspace = true
+tokio.workspace = true

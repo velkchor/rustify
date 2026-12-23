@@ -3040,88 +3040,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustify"
-version = "0.1.6"
-dependencies = [
- "base64 0.22.1",
- "block2 0.6.2",
- "flate2",
- "futures-util",
- "image",
- "objc2 0.6.5",
- "objc2-foundation 0.3.2",
- "objc2-media-player",
- "protobuf",
- "protobuf-codegen",
- "reqwest",
- "ring",
- "rust-glass",
- "rustify-core",
- "rustify-player",
- "serde",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "uuid",
- "windows",
- "windows-registry",
- "winresource",
- "zbus",
-]
-
-[[package]]
-name = "rustify-audio"
-version = "0.1.6"
-dependencies = [
- "claxon",
- "cpal",
- "lewton",
- "symphonia",
-]
-
-[[package]]
-name = "rustify-cli"
-version = "0.1.6"
-dependencies = [
- "rustify-audio",
- "rustify-core",
- "rustify-player",
- "rustify-proto",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "rustify-core"
-version = "0.1.6"
-dependencies = [
- "base64 0.22.1",
- "flate2",
- "reqwest",
- "ring",
- "rustify-audio",
- "rustify-proto",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "rustify-player"
-version = "0.1.6"
-dependencies = [
- "rustify-audio",
- "rustify-core",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "rustify-proto"
-version = "0.1.6"
-
-[[package]]
 name = "rustix"
 version = "0.38.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3480,6 +3398,88 @@ checksum = "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f"
 dependencies = [
  "bitflags 2.13.2",
 ]
+
+[[package]]
+name = "spotirs"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "block2 0.6.2",
+ "flate2",
+ "futures-util",
+ "image",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-media-player",
+ "protobuf",
+ "protobuf-codegen",
+ "reqwest",
+ "ring",
+ "rust-glass",
+ "serde",
+ "serde_json",
+ "spotirs-core",
+ "spotirs-player",
+ "tokio",
+ "tokio-tungstenite",
+ "uuid",
+ "windows",
+ "windows-registry",
+ "winresource",
+ "zbus",
+]
+
+[[package]]
+name = "spotirs-audio"
+version = "0.2.0"
+dependencies = [
+ "claxon",
+ "cpal",
+ "lewton",
+ "symphonia",
+]
+
+[[package]]
+name = "spotirs-cli"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
+ "spotirs-audio",
+ "spotirs-core",
+ "spotirs-player",
+ "spotirs-proto",
+ "tokio",
+]
+
+[[package]]
+name = "spotirs-core"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "flate2",
+ "reqwest",
+ "ring",
+ "serde",
+ "serde_json",
+ "spotirs-audio",
+ "spotirs-proto",
+ "tokio",
+]
+
+[[package]]
+name = "spotirs-player"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spotirs-audio",
+ "spotirs-core",
+ "tokio",
+]
+
+[[package]]
+name = "spotirs-proto"
+version = "0.2.0"
 
 [[package]]
 name = "stable_deref_trait"

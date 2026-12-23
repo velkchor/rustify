@@ -10,19 +10,19 @@ $version = (Select-String '^version = "([^"]+)"' "$root/Cargo.toml").Matches[0].
 $out = New-Item -ItemType Directory -Force -Path "$root/dist/windows"
 
 if ([string]::IsNullOrWhiteSpace($BinaryPath)) {
-    $BinaryPath = Join-Path $root "target/release/Rustify.exe"
+    $BinaryPath = Join-Path $root "target/release/Spotirs.exe"
 }
 if (-not (Test-Path $BinaryPath)) {
     throw "Missing Windows binary: $BinaryPath"
 }
 
-$portable = Join-Path $out "Rustify-$version-windows-$Arch.exe"
-$setup = Join-Path $out "Rustify-$version-windows-$Arch-Setup.exe"
+$portable = Join-Path $out "Spotirs-$version-windows-$Arch.exe"
+$setup = Join-Path $out "Spotirs-$version-windows-$Arch-Setup.exe"
 
 Copy-Item $BinaryPath $portable -Force
 Copy-Item $portable $setup -Force
 # Setup removes this trailer when it installs the portable payload.
-[IO.File]::AppendAllText($setup, "Rustify.Setup.v1", [Text.Encoding]::ASCII)
+[IO.File]::AppendAllText($setup, "Spotirs.Setup.v1", [Text.Encoding]::ASCII)
 
 $sumsPath = Join-Path $out "SHA256SUMS-windows-$Arch.txt"
 $lines = @()
