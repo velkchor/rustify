@@ -115,18 +115,32 @@ jobs:
       - name: Prepare launcher icon & build signed Mobile + TV APKs (all ABIs)
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           set -euo pipefail
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           cp assets/spotirs_logo.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp assets/spotirs_logo.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_spotirs.png
 
           mkdir -p dist/android
-          keytool -genkeypair -v \
-            -keystore dist/android/spotirs-release.jks \
-            -alias spotirs \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass spotirs123 -keypass spotirs123 \
-            -dname "CN=Spotirs, O=velkchor, C=US"
+          KS="dist/android/spotirs-release.jks"
+          KS_PASS="${ANDROID_KEYSTORE_PASS:-spotirs123}"
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-spotirs}"
+          KEY_PASS="${ANDROID_KEY_PASS:-$KS_PASS}"
+          if [ -n "${ANDROID_KEYSTORE_B64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$KS"
+            echo "Using persistent GitHub Secret release keystore"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS" \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=Spotirs, O=velkchor, C=US"
+          fi
 
           cd android
           gradle assembleMobileRelease assembleTvRelease -PspotirsVersion="$VERSION" --no-daemon
@@ -139,14 +153,17 @@ jobs:
             local dst="$2"
             "$ZIPALIGN" -f -p 4 "$src" "${dst}.aligned"
             "$APKSIGNER" sign \
-              --ks dist/android/spotirs-release.jks \
-              --ks-pass pass:spotirs123 \
-              --key-pass pass:spotirs123 \
-              --ks-key-alias spotirs \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --ks "$KS" \
+              --ks-pass "pass:${KS_PASS}" \
+              --key-pass "pass:${KEY_PASS}" \
+              --ks-key-alias "$KEY_ALIAS" \
               --out "$dst" \
               "${dst}.aligned"
             rm -f "${dst}.aligned"
-            "$APKSIGNER" verify "$dst"
+            "$APKSIGNER" verify --verbose "$dst" | head -n 8
           }
 
           sign_apk "android/app/build/outputs/apk/mobile/release/app-mobile-arm64-v8a-release-unsigned.apk" "dist/android/Spotirs-${VERSION}-android-arm64-v8a.apk"
