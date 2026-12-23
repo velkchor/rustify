@@ -121,6 +121,7 @@ jobs:
           NDK_HOME=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)
           echo "Using ANDROID_NDK_HOME=$NDK_HOME"
           export ANDROID_NDK_HOME="$NDK_HOME"
+          export ANDROID_NDK_ROOT="$NDK_HOME"
           cargo install cargo-ndk --locked
           cargo ndk \
             -t arm64-v8a \

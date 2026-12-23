@@ -4,6 +4,8 @@ version = "0.6.0"
 edition = "2021"
 license = "MIT"
 
+[workspace]
+
 [lib]
 name = "spotirs_android"
 crate-type = ["cdylib"]
