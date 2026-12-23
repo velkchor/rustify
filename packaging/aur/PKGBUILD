@@ -1,6 +1,6 @@
 # Maintainer: velkchor <https://github.com/velkchor>
 pkgname=spotirs-bin
-pkgver=0.5.0
+pkgver=0.5.1
 pkgrel=1
 pkgdesc="Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, scrobbling, and Pro EQ"
 arch=('x86_64' 'aarch64')
@@ -16,8 +16,8 @@ provides=('spotirs')
 conflicts=('spotirs')
 source_x86_64=("https://github.com/velkchor/spotirs/releases/download/v${pkgver}/spotirs-${pkgver}-linux-x86_64.tar.gz")
 source_aarch64=("https://github.com/velkchor/spotirs/releases/download/v${pkgver}/spotirs-${pkgver}-linux-aarch64.tar.gz")
-sha256sums_x86_64=('85b6a371440bcea6e8463a8132f25fa76c17822cfac09fc49f8dd76761bcdf0e')
-sha256sums_aarch64=('6f730b01e197e3e6a8c01bb3bffa5aa7fef2917806b6e69accb31312b3fbacca')
+sha256sums_x86_64=('5fcd1f6adb66afb7951ad68afab99d40d1eb65f08b95402bca3ad9cd77d16eb8')
+sha256sums_aarch64=('7fd037be2ae4278fa1de8f78b0128b8059c9a4bf51db0be34da479d724620a1f')
 
 package() {
   cd "${srcdir}/spotirs-${pkgver}-linux-${CARCH}"
