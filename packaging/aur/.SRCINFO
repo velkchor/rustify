@@ -1,6 +1,6 @@
 pkgbase = spotirs-bin
 	pkgdesc = Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, scrobbling, and Pro EQ
-	pkgver = 0.2.0
+	pkgver = 0.2.1
 	pkgrel = 1
 	url = https://github.com/velkchor/spotirs
 	arch = x86_64
@@ -20,9 +20,9 @@ pkgbase = spotirs-bin
 	optdepends = kdialog: KDE folder and backup file picker
 	provides = spotirs
 	conflicts = spotirs
-	source_x86_64 = https://github.com/velkchor/spotirs/releases/download/v0.2.0/spotirs-0.2.0-linux-x86_64.tar.gz
-	sha256sums_x86_64 = eb7220e7f1bc8bcf3c2accdf75cfe5ce545e452d5910ff1e4841d7ea5ca00678
-	source_aarch64 = https://github.com/velkchor/spotirs/releases/download/v0.2.0/spotirs-0.2.0-linux-aarch64.tar.gz
-	sha256sums_aarch64 = 340e98240aaf39774b40950bb88f76330dbd50dc5f06497a72a20c43ed15d786
+	source_x86_64 = https://github.com/velkchor/spotirs/releases/download/v0.2.1/spotirs-0.2.1-linux-x86_64.tar.gz
+	sha256sums_x86_64 = 5d80911499a6660e6069a98fe3d47893b7d392c241ae49e9609f360898153279
+	source_aarch64 = https://github.com/velkchor/spotirs/releases/download/v0.2.1/spotirs-0.2.1-linux-aarch64.tar.gz
+	sha256sums_aarch64 = f233ab4997bbac337e16a2e6a930591dde63c9fce42d6d4c2fea3b131ec4fa28
 
 pkgname = spotirs-bin
