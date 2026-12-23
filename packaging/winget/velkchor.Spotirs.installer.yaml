@@ -1,17 +1,17 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 
 PackageIdentifier: velkchor.Spotirs
-PackageVersion: 0.5.1
+PackageVersion: 0.6.0
 InstallerType: portable
 Scope: user
 Commands:
   - Spotirs
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/velkchor/spotirs/releases/download/v0.5.1/Spotirs-0.5.1-windows-x86_64.exe
-    InstallerSha256: 4EA651834A3EF44E72F74490FFD106EAC6D3CD9DCB96F3273C62E9BC944CE8AB
+    InstallerUrl: https://github.com/velkchor/spotirs/releases/download/v0.6.0/Spotirs-0.6.0-windows-x86_64.exe
+    InstallerSha256: DFDE112A9FA998A379FBC0BB77281EABE3B5335EDCE7F9A2BEFBE8D9E43CE585
   - Architecture: arm64
-    InstallerUrl: https://github.com/velkchor/spotirs/releases/download/v0.5.1/Spotirs-0.5.1-windows-arm64.exe
-    InstallerSha256: 06B4A1F2E5C337FAFC1E6D5635E1788A4718396C0C1D9858F6E885E16CF468AD
+    InstallerUrl: https://github.com/velkchor/spotirs/releases/download/v0.6.0/Spotirs-0.6.0-windows-arm64.exe
+    InstallerSha256: FC811393CCEF87E7E365C3A49322219A4B1512B51FF49AAC93725AC3A0011BAA
 ManifestType: installer
 ManifestVersion: 1.6.0
