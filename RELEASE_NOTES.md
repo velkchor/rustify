@@ -1,17 +1,17 @@
-# Spotirs 0.8.7
+# Spotirs 7.0.1
 
 ## What’s new
 
-- **Faster Cold-Start Playback**: `fetch_decrypted_ogg()` now runs `audio_files_for_track()` and `client_token_cached()` concurrently with `tokio::join!`, overlaps PlayPlay license + CDN download for Ogg streams on the very first track, and persists the learned format hint across restarts so subsequent launches skip denied-format probing.
-- **Zero-Wait Disk Cache Writes**: Freshly fetched tracks start decoding directly from memory while disk cache persistence runs on a background thread instead of blocking playback start.
-- **Warmer HTTP Connections**: Enabled `tcp_nodelay`, a 90s idle connection pool (8 per host), and an 8s connect timeout in `reqwest` so track clicks reuse open TLS connections.
+- **Fixed False 403 Playback Restrictions & Wasted License Calls**: `fetch_decrypted_ogg()` now reuses an already-granted PlayPlay license if a speculative CDN fetch fails, retries once with a freshly refreshed `Client-Token` when `403` occurs on all formats (or a single-format track), and avoids prematurely losing candidates on retry.
+- **Clearer 403 Diagnostics**: `friendly()` now distinguishes `clienttoken` / `storage-resolve` 403 errors from genuine track/region restrictions instead of always blaming Premium.
+- **Version Reset to `7.0.x` Series**: Switched to `7.0.1` so future updates stay neatly on patch releases within the `7.0.x` line.
 
 ## Downloads
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.7-windows-x86_64-Setup.exe`, `Spotirs-0.8.7-windows-arm64-Setup.exe`, portable `.exe` builds |
+| Windows | `x86_64` (x64) & `arm64` | `Spotirs-7.0.1-windows-x86_64-Setup.exe`, `Spotirs-7.0.1-windows-arm64-Setup.exe`, portable `.exe` builds |
 | Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.AppImage`, `.tar.gz` (with `install.sh`), and standalone binaries |
 | Verification | All platforms | `SHA256SUMS.txt` |
 
-[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.7#license-and-third-party-resources)
+[License and third-party resources](https://github.com/velkchor/spotirs/tree/v7.0.1#license-and-third-party-resources)

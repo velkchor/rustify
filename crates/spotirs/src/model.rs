@@ -775,10 +775,6 @@ pub fn friendly(e: &str) -> &'static str {
     let low = e.to_ascii_lowercase();
     if low.contains("429") || low.contains("rate limit") {
         "Spotify rate limit reached. Wait a minute and try again."
-    } else if low.contains("403") || low.contains("forbidden") {
-        "Playback restricted. This title may require Premium or a separate purchase."
-    } else if low.contains("401") || low.contains("unauthorized") {
-        "Session expired. Sign in again from Settings."
     } else if low.contains("xmeta: no audio files")
         || low.contains("no supported ogg")
         || low.contains("no playable ogg")
@@ -788,6 +784,14 @@ pub fn friendly(e: &str) -> &'static str {
         "Audio server unavailable for this track. Try again in a moment."
     } else if low.contains("decode error") {
         "Could not decode audio stream (corrupted or unsupported format)."
+    } else if low.contains("403") || low.contains("forbidden") {
+        if low.contains("clienttoken") || low.contains("storage-resolve") {
+            "Spotify rejected this request (403). Try again or re-sign in."
+        } else {
+            "Playback restricted for this track or region (403)."
+        }
+    } else if low.contains("401") || low.contains("unauthorized") {
+        "Session expired. Sign in again from Settings."
     } else if low.contains("404") || low.contains("not found") {
         "This track or item was not found on Spotify."
     } else if low.contains("500")

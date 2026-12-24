@@ -627,6 +627,7 @@ impl SpClient {
             }
         }
         let mut attempt = 0usize;
+        let orig_candidates = candidates.clone();
         let mut selected: Option<(&AudioFileEntry, Vec<u8>, Option<Vec<u8>>)> = None;
         // Overlap PlayPlay license + CDN download for the top candidate when it
         // matches our learned format hint OR is an Ogg stream (small enough that
@@ -645,11 +646,9 @@ impl SpClient {
             );
             match license_res {
                 Ok(license) => {
-                    if let Ok(enc) = download_res {
-                        selected = Some((candidate, license, Some(enc)));
-                    }
-                    // On a transient CDN download failure, fall through to the
-                    // candidate loop below so we retry or try another format.
+                    // Reuse the already-granted license even if the speculative
+                    // CDN fetch failed; the retry path below only re-downloads.
+                    selected = Some((candidate, license, download_res.ok()));
                 }
                 Err(e) => {
                     let status = match &e { SpotifyError::Status { status, .. } => *status, _ => 0 };
@@ -662,10 +661,14 @@ impl SpClient {
                         403 => {
                             self.clear_format_hint();
                             persist_format_hint(None);
-                            // Do not re-request this known-denied format in the loop.
-                            candidates.remove(0);
-                            if candidates.is_empty() {
-                                return Err(e);
+                            // Do not re-request this known-denied format on the
+                            // first pass, unless it was the only candidate (then
+                            // let the loop retry once with a fresh Client-Token).
+                            if candidates.len() > 1 {
+                                candidates.remove(0);
+                            } else {
+                                self.invalidate_client_token();
+                                attempt = 1;
                             }
                         }
                         _ => {}
@@ -713,12 +716,13 @@ impl SpClient {
                     status: 200,
                     body: "no playable Ogg format".into(),
                 });
-                // An invalid/expired Client-Token yields 401 for every format;
-                // get a fresh one and retry the whole candidate list once.
-                let unauthorized = matches!(&err, SpotifyError::Status { status: 401, .. });
-                if unauthorized && attempt == 0 {
+                // An invalid/expired Client-Token can yield 401 or 403 for every
+                // format; get a fresh token and retry the full candidate list once.
+                let retry_token = matches!(&err, SpotifyError::Status { status: 401 | 403, .. });
+                if retry_token && attempt == 0 {
                     attempt += 1;
                     self.invalidate_client_token();
+                    candidates = orig_candidates.clone();
                     continue;
                 }
                 return Err(err);
