@@ -550,7 +550,20 @@ impl SpClient {
             });
         }
         crate::playplay::preload();
-        let files = self.audio_files_for_track(track_uri).await?;
+        let files = match self.audio_files_for_track(track_uri).await {
+            Ok(f) => f,
+            Err(first_err) => {
+                let status = match &first_err {
+                    SpotifyError::Status { status, .. } => *status,
+                    _ => 0,
+                };
+                if matches!(status, 401 | 403 | 404 | 429) {
+                    return Err(first_err);
+                }
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                self.audio_files_for_track(track_uri).await?
+            }
+        };
         let mut candidates: Vec<&AudioFileEntry> = files
             .iter()
             .filter(|f| matches!(f.format, 0 | 1 | 2 | 16 | 22))
@@ -594,10 +607,13 @@ impl SpClient {
                 self.download_audio_interactive(candidate.format, &candidate.file_id)
             );
             match license_res {
-                Ok(license) => match download_res {
-                    Ok(enc) => selected = Some((candidate, license, Some(enc))),
-                    Err(e) => return Err(e),
-                },
+                Ok(license) => {
+                    if let Ok(enc) = download_res {
+                        selected = Some((candidate, license, Some(enc)));
+                    }
+                    // On a transient CDN download failure, fall through to the
+                    // candidate loop below so we retry or try another format.
+                }
                 Err(e) => {
                     let status = match &e { SpotifyError::Status { status, .. } => *status, _ => 0 };
                     match status {
@@ -639,11 +655,11 @@ impl SpClient {
                                 return Err(self.license_rate_limited());
                             }
                             last_err = Some(e);
-                            // 403 = format not licensed for this account; try the
-                            // next lower format. Other errors (e.g. 401) stop the
-                            // scan so a bad Client-Token does not burn one request
-                            // per format.
-                            if status != 403 {
+                            // 401 means a bad/expired Client-Token; stop scanning so
+                            // we refresh it once instead of burning one request per
+                            // format. Other per-format errors (403, 404, 5xx, network)
+                            // fall through to the next lower format candidate.
+                            if status == 401 {
                                 break;
                             }
                         }
@@ -673,10 +689,17 @@ impl SpClient {
         }
         let mut enc = match predownloaded {
             Some(bytes) => bytes,
-            None => {
-                self.download_audio_interactive(chosen.format, &chosen.file_id)
-                    .await?
-            }
+            None => match self
+                .download_audio_interactive(chosen.format, &chosen.file_id)
+                .await
+            {
+                Ok(bytes) => bytes,
+                Err(_) => {
+                    tokio::time::sleep(Duration::from_millis(350)).await;
+                    self.download_audio_interactive(chosen.format, &chosen.file_id)
+                        .await?
+                }
+            },
         };
         {
             let _playplay = shared_playplay()

@@ -779,8 +779,23 @@ pub fn friendly(e: &str) -> &'static str {
         "Playback restricted. This title may require Premium or a separate purchase."
     } else if low.contains("401") || low.contains("unauthorized") {
         "Session expired. Sign in again from Settings."
+    } else if low.contains("xmeta: no audio files")
+        || low.contains("no supported ogg")
+        || low.contains("no playable ogg")
+    {
+        "No playable stream for this track (region-locked or removed)."
+    } else if low.contains("no cdn url") {
+        "Audio server unavailable for this track. Try again in a moment."
+    } else if low.contains("decode error") {
+        "Could not decode audio stream (corrupted or unsupported format)."
     } else if low.contains("404") || low.contains("not found") {
         "This track or item was not found on Spotify."
+    } else if low.contains("500")
+        || low.contains("502")
+        || low.contains("503")
+        || low.contains("504")
+    {
+        "Spotify server error. Try again in a moment."
     } else if low.contains("output")
         || low.contains("cpal")
         || low.contains("audio device")

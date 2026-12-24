@@ -1260,9 +1260,11 @@ impl Engine {
                 }
                 return;
             }
+            let mut from_cache = false;
             let fetched = if let Some((format, file)) = spotirs_core::offline::open_audio(&track.uri) {
                 Ok((format, StreamDecoder::cached(file)))
             } else if let Some((format, file)) = self.cache.open(&track.uri) {
+                from_cache = true;
                 Ok((format, StreamDecoder::cached(file)))
             } else {
                 self.rt
@@ -1306,6 +1308,25 @@ impl Engine {
             };
             match decoded {
                 Ok(audio) => self.play_stream(track, format, audio),
+                Err(_) if from_cache => {
+                    // Evict a corrupted/truncated cache file and retry fresh once.
+                    self.cache.remove(&track.uri);
+                    let retry = self
+                        .rt
+                        .block_on(self.sp.fetch_decrypted_ogg_cached(&track.uri, Some(&self.cache)))
+                        .and_then(|(f, data)| {
+                            let dec = match self.cache.open(&track.uri) {
+                                Some((cf, file)) if cf == f => StreamDecoder::cached(file),
+                                _ => StreamDecoder::audio(data),
+                            };
+                            dec.map(|d| (f, d))
+                                .map_err(|e| spotirs_core::SpotifyError::Io(std::io::Error::other(e)))
+                        });
+                    match retry {
+                        Ok((f, audio)) => self.play_stream(track, f, audio),
+                        Err(e) => self.fail(format!("Playback error: {e}")),
+                    }
+                }
                 Err(e) => self.fail(format!("Decode error: {e}")),
             }
             return;
