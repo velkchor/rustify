@@ -507,7 +507,7 @@ impl App for Spotirs {
                 }
             }
         } else {
-            background(ctx, self.glow.unwrap(), 0x8056fa);
+            background(ctx, self.glow.unwrap(), 0x2ee89b);
             self.login_screen(ctx)
         }
         if let Some(w) = &self.window {

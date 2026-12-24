@@ -2089,8 +2089,14 @@ impl Desk {
             self.v.media_error = m.sync(&self.audio).is_err()
         }
         if self.v.fullscreen != w.fullscreen().is_some() {
-            chrome::native_frame(w, !self.v.fullscreen);
-            w.set_fullscreen(self.v.fullscreen.then_some(Fullscreen::Borderless(None)))
+            if self.v.fullscreen {
+                w.set_maximized(false);
+                chrome::native_frame(w, false);
+                w.set_fullscreen(Some(Fullscreen::Borderless(w.current_monitor())));
+            } else {
+                w.set_fullscreen(None);
+                chrome::native_frame(w, true);
+            }
         }
     }
 }

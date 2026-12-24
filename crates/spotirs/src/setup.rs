@@ -335,7 +335,7 @@ impl App for Setup {
         if self.task.is_none() && ctx.input.take_key(Key::Escape) {
             ctx.host_commands.push(HostCommand::Close);
         }
-        background(ctx, self.glow.unwrap(), 0x8056fa);
+        background(ctx, self.glow.unwrap(), 0x2ee89b);
         let now = ctx.time;
         let t = if ctx.theme.reduce_motion {
             1.

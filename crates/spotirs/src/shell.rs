@@ -171,7 +171,7 @@ impl Desk {
             ctx,
             wall.filter(|_| !self.extra.plain),
             g,
-            hint.or(color).unwrap_or(0x9a60ac),
+            hint.or(color).unwrap_or_else(|| theme::color_to_u32(theme::accent())),
         );
         let style = theme::live();
         let top = if self.v.fullscreen { 12. } else { 42. };
@@ -183,18 +183,24 @@ impl Desk {
         let sw = wide_sw + (68. - wide_sw) * fold;
         let narrow = fold > 0.5;
         let bar_corner = theme::bar_corner(style.player_style);
-        let bar = match style.player_style {
-            // Docked edge-to-edge bottom bar
-            1 => rect(0., h - 90., w, 90.),
-            // Compact floating capsule bar
-            2 => {
-                let bw = (w - 136.).clamp(600., 1080.).min(w - 32.);
-                rect((w - bw) * 0.5, h - 94., bw, 78.)
-            }
-            // Floating Glass dock (default)
-            _ => {
-                let bw = (w - 32.).min(1610.);
-                rect((w - bw) * 0.5, h - 108., bw, 94.)
+        let bar = if style.corner_style == 3 && style.player_style != 1 {
+            // True compact centered macOS-style floating Dock bar
+            let bw = (w * 0.70).clamp(580., 920.).min(w - 48.);
+            rect((w - bw) * 0.5, h - 92., bw, 76.)
+        } else {
+            match style.player_style {
+                // Docked edge-to-edge bottom bar
+                1 => rect(0., h - 90., w, 90.),
+                // Compact floating capsule bar
+                2 => {
+                    let bw = (w - 136.).clamp(600., 1080.).min(w - 32.);
+                    rect((w - bw) * 0.5, h - 94., bw, 78.)
+                }
+                // Floating Glass dock (default)
+                _ => {
+                    let bw = (w - 32.).min(1610.);
+                    rect((w - bw) * 0.5, h - 108., bw, 94.)
+                }
             }
         };
         let pane = ctx

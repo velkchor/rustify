@@ -2117,19 +2117,33 @@ impl Desk {
                 self.v.note_tags_buf = meta.tags.join(", ");
             }
             let cur_rating = self.v.track_notes.get(&cur.uri).rating;
-            let rb = self.setting(ui, &format!("{} — {}", cur.title, cur_rating));
-            ui.in_rect("track-stars", rb, |ui| {
-                ui.horizontal(|ui| {
-                    for s in 1u8..=5 {
-                        let label = if s <= cur_rating { "★" } else { "☆" };
-                        if action(ui, label, Icon::Star, s <= cur_rating) {
-                            let next = if cur_rating == s { 0 } else { s };
-                            self.v.track_notes.set_rating(&cur.uri, next);
-                            self.v.track_notes.save();
-                        }
-                    }
-                });
-            });
+            let rb = self.setting(ui, &format!("{} — {cur_rating}/5", cur.title));
+            let star_w = 32.;
+            let star_gap = 4.;
+            let total_sw = 5. * star_w + 4. * star_gap;
+            let sx0 = rb.right() - total_sw;
+            for s in 1u8..=5 {
+                let sb = rect(sx0 + (s as f32 - 1.) * (star_w + star_gap), rb.center().y - 15., star_w, 30.);
+                let filled = s <= cur_rating;
+                let (sr, sh) = hit(ui, ("track-star", s), sb, &format!("{s}/5"));
+                let mut sp = ui.painter();
+                sp.fill(sb, 8., Color::white(if filled { 0.14 } else { 0.04 + sh * 0.06 }));
+                sp.stroke(sb, 8., 1.0, if filled { Color::hex(0xfbbf24).fade(0.55) } else { Color::white(0.10) });
+                drop(sp);
+                text(
+                    ui,
+                    sub(sb, 9., 6., 18., 18.),
+                    if filled { "★" } else { "☆" },
+                    16.0,
+                    Weight::Bold,
+                    if filled { Color::hex(0xfbbf24) } else { MUTED },
+                );
+                if sr.clicked() {
+                    let next = if cur_rating == s { 0 } else { s };
+                    self.v.track_notes.set_rating(&cur.uri, next);
+                    self.v.track_notes.save();
+                }
+            }
             let nb = self.setting(ui, i18n::tr("Personal note"));
             let nr = ui.in_rect("track-note", nb, |ui| {
                 ui.add(TextEdit::new(&mut self.v.note_buf).hint("Memory, mood, timestamp...").width(nb.width()))

@@ -428,7 +428,47 @@ impl Desk {
             } else if t.narration.is_some() {
                 dj::artwork(ui, cover, &audio);
             } else {
-                self.cover(ui, cover, &t.art, false, Icon::Music);
+                let eff = if self.extra.cover_style > 0 {
+                    self.extra.cover_style
+                } else if theme::live().vinyl_record {
+                    1
+                } else {
+                    0
+                };
+                match eff {
+                    1 => {
+                        // Mini Vinyl
+                        ui.painter().fill(cover, Corner::Capsule, Color::hex(0x0c0b0e));
+                        self.cover(ui, cover.shrink(cover.width() * 0.08), &t.art, true, Icon::Music);
+                        let mut p = ui.painter();
+                        p.stroke(cover, Corner::Capsule, 1.2, Color::white(0.18));
+                        p.fill(Rect::from_center_size(cover.center(), vec2(8., 8.)), Corner::Capsule, Color::hex(0x08080a));
+                        p.stroke(Rect::from_center_size(cover.center(), vec2(8., 8.)), Corner::Capsule, 1.0, Color::white(0.30));
+                    }
+                    2 => {
+                        // Mini CD with metallic sheen & transparent ring
+                        self.cover(ui, cover, &t.art, true, Icon::Music);
+                        let spin = if audio.is_playing() && self.extra.cover_spin && !self.extra.reduce {
+                            (ui.ctx.time * 0.9) as f32
+                        } else {
+                            0.
+                        };
+                        let mut p = ui.painter();
+                        p.gradient(cover, Corner::Capsule, Color::hex(0x88f7ff).fade(0.20), Color::hex(0xff7ce5).fade(0.14), vec2(spin.cos(), spin.sin()));
+                        p.stroke(cover, Corner::Capsule, 1.5, Color::white(0.36));
+                        let ring = Rect::from_center_size(cover.center(), vec2(cover.width() * 0.28, cover.width() * 0.28));
+                        p.fill(ring, Corner::Capsule, Color::white(0.20));
+                        let hole = Rect::from_center_size(cover.center(), vec2(cover.width() * 0.13, cover.width() * 0.13));
+                        p.fill(hole, Corner::Capsule, Color::hex(0x08080b).fade(0.92));
+                    }
+                    3 => {
+                        self.cover(ui, cover, &t.art, true, Icon::Music);
+                        ui.painter().stroke(cover, Corner::Capsule, 1.4, theme::accent().fade(0.45));
+                    }
+                    _ => {
+                        self.cover(ui, cover, &t.art, false, Icon::Music);
+                    }
+                }
             }
             if hit(ui, "full", cover, "Now Playing").0.clicked() {
                 self.expand_player(ui.ctx.time)

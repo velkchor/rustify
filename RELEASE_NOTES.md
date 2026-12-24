@@ -1,17 +1,21 @@
-# Spotirs 0.8.2
+# Spotirs 0.8.3
 
 ## What’s new
 
-- **Your Exact Spotify Icon + 6 Brand-New Unique Icons**: Cut out the black background from the provided Spotify icon (`assets/icon_spotify.png`, smooth anti-aliased edge) and placed it at slot **`1: Spotify`** right after **`0: Spotirs`**, followed by **`2: Signal`** and **`3: Gear`**. Replaced all remaining icons with 6 genuinely distinct designs: **`Boombox`**, **`Equalizer`**, **`Headphones`**, **`Starburst`**, **`Cassette`**, and **`Crescent`**.
-- **Parallax Live Cover**: Breathing depth drift, subtle scale zoom, and sweeping specular light sheen for static album covers when no Canvas video is active (toggleable in Settings).
-- **Lower RAM Usage (Zero Features Removed)**: Tightened in-memory cover art cache budget (`48 MB → 28 MB`, max `160 → 96` decoded images, pending queue `24 → 12`), tightened page cache (`48 → 20`), and added `shrink_to_fit()` after eviction so unused memory is returned immediately.
+- **Fixed Spotirs AI Panel**: Clicking suggestion chips and hitting Enter now always route straight to the local **Spotirs AI** engine (with persistent memory) instead of triggering the region-locked Spotify DJ endpoint. Background DJ checks no longer overwrite your chat with `"DJ is unavailable for this account or region."`.
+- **Fixed F11 Fullscreen**: Cleanly unmaximizes before entering `Fullscreen::Borderless(current_monitor)` so F11 expands smoothly with zero layout glitch.
+- **Fixed Bottom Player Bar Cover & Dock Mode**: Selecting **Vinyl**, **CD** (metallic sheen + transparent ring), or **Circle** now updates the **bottom player bar mini cover** as well as Now Playing. **`Dock`** corner style now shrinks the floating player bar into a true centered macOS-style dock pill.
+- **Fixed Star Rating UI**: Replaced duplicated icon+glyph buttons that clipped the 5th star with 5 crisp, single-glyph golden clickable stars (`★` / `☆`).
+- **Removed Remaining Purple/Blue Hardcoded Tints**: Switched Setup, Login, and wallpaper fallback glows from hardcoded purple (`#8056fa` / `#9a60ac`) to emerald / active theme accent.
+- **27 New 20-Language Translations**: Translated `App Icon`, `Discord` options, `Album cover style`, `Spin speed`, `Parallax live cover`, `Dynamic Bass Boost`, `AI Smart Discovery`, `Track Notes & Ratings`, `Playlist Import`, `Smart Lights`, `Global Hotkeys`, and audio hot-swap toasts across all 20 UI languages.
+- **Further RAM Tuning**: Lowered in-memory cover cache budget (`28 MB → 24 MB`, max `96 → 80` images, pending `12 → 10`) with immediate `shrink_to_fit()`.
 
 ## Downloads
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.2-windows-x86_64-Setup.exe`, `Spotirs-0.8.2-windows-arm64-Setup.exe`, portable `.exe` builds |
+| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.3-windows-x86_64-Setup.exe`, `Spotirs-0.8.3-windows-arm64-Setup.exe`, portable `.exe` builds |
 | Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.AppImage`, `.tar.gz` (with `install.sh`), and standalone binaries |
 | Verification | All platforms | `SHA256SUMS.txt` |
 
-[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.2#license-and-third-party-resources)
+[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.3#license-and-third-party-resources)

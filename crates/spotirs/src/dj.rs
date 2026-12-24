@@ -308,6 +308,10 @@ impl Desk {
                     }
                     if e == dj::UNAVAILABLE {
                         self.set_dj_access(false);
+                        self.dj.show_feed(
+                            ctx.time,
+                            Feed::Line("Spotirs AI hazır. 'ne çalıyor', 'durdur', 'sonraki', 'ses %50' veya 'listelerim' yazabilirsin.".into()),
+                        );
                     }
                     self.dj.show_feed(ctx.time, Feed::Line(e.to_owned()));
                     self.dj.skip_pending = false;
@@ -895,7 +899,7 @@ impl Desk {
             ICE,
         );
         if r.clicked() && !self.dj.waiting() {
-            self.dj_load(ui.ctx, false, Some(query.into()))
+            self.run_local_ai(ui.ctx, query.into())
         }
     }
     fn dj_input(&mut self, ui: &mut Ui, a: Rect) {
