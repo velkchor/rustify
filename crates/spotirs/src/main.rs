@@ -33,6 +33,7 @@ mod track_notes;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 mod changes;
+mod lyrics_fallback;
 mod lyrics_translate;
 mod menus;
 mod native;

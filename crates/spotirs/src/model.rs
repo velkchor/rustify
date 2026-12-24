@@ -304,7 +304,7 @@ pub struct Extras {
     pub crossfade_secs: u8,
     #[serde(default = "default_true")]
     pub gapless: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub normalize_loudness: bool,
     /// Target LUFS (-16 quiet, -14 normal, -11 loud)
     #[serde(default = "default_target_lufs")]
@@ -324,7 +324,7 @@ pub struct Extras {
     #[serde(default)]
     pub concert_city: String,
     // --- System Tray & Global Hotkeys ---
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub close_to_tray: bool,
     #[serde(default = "default_true")]
     pub global_hotkeys_enabled: bool,
@@ -497,14 +497,14 @@ impl Default for Extras {
             game_mode_auto: true,
             crossfade_secs: 0,
             gapless: true,
-            normalize_loudness: true,
+            normalize_loudness: false,
             target_lufs: default_target_lufs(),
             auto_eq_enabled: true,
             sleep_action: default_sleep_fade(),
             sr_enabled: false,
             sr_blacklist: String::new(),
             concert_city: String::new(),
-            close_to_tray: true,
+            close_to_tray: false,
             global_hotkeys_enabled: true,
             global_hotkeys: default_global_hotkeys(),
             room_port: default_room_port(),

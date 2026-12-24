@@ -249,7 +249,7 @@ impl Jobs {
                     .await
                     .unwrap_or_default(),
             ),
-            Route::Lyrics(u) => Page::Lyrics(lyrics::load_lyrics(api, u).await?),
+            Route::Lyrics(u) => Page::Lyrics(crate::lyrics_fallback::load_with_fallback(api, u).await?),
         })
     }
     pub fn image(&self, url: String, avatar: bool) {

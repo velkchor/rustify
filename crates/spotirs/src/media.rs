@@ -938,6 +938,13 @@ impl Media {
             if let Some(album) = &song.album {
                 m.SetAlbumTitle(&HSTRING::from(&album.name))?
             }
+            if let Some(url) = song.art.pick(300) {
+                if let Ok(uri) = windows::Foundation::Uri::CreateUri(&HSTRING::from(url)) {
+                    if let Ok(thumb) = windows::Storage::Streams::RandomAccessStreamReference::CreateFromUri(&uri) {
+                        let _ = d.SetThumbnail(&thumb);
+                    }
+                }
+            }
             d.Update()?;
             self.controls.SetIsEnabled(true)?;
         }
