@@ -206,6 +206,10 @@ impl ApiClient {
 fn build_http() -> reqwest::Client {
     reqwest::Client::builder()
         .user_agent(SPOTIFY_UA)
+        .tcp_nodelay(true)
+        .pool_idle_timeout(std::time::Duration::from_secs(90))
+        .pool_max_idle_per_host(8)
+        .connect_timeout(std::time::Duration::from_secs(8))
         .build()
         .expect("build reqwest client")
 }

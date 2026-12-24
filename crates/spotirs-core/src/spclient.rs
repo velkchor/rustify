@@ -59,7 +59,29 @@ fn shared_client_token() -> &'static Mutex<Option<(String, Instant)>> {
 
 fn shared_format_hint() -> &'static Mutex<Option<(u32, Instant)>> {
     static CACHE: OnceLock<Mutex<Option<(u32, Instant)>>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(None))
+    CACHE.get_or_init(|| {
+        let persisted = std::fs::read_to_string(crate::user_data::data_dir().join("format-hint"))
+            .ok()
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .filter(|f| matches!(f, 0 | 1 | 2 | 16 | 22))
+            .map(|f| (f, Instant::now()));
+        Mutex::new(persisted)
+    })
+}
+
+fn persist_format_hint(format: Option<u32>) {
+    let path = crate::user_data::data_dir().join("format-hint");
+    match format {
+        Some(f) => {
+            if let Some(p) = path.parent() {
+                let _ = std::fs::create_dir_all(p);
+            }
+            let _ = std::fs::write(path, f.to_string());
+        }
+        None => {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 
 fn shared_license_cooldown() -> &'static Mutex<Option<Instant>> {
@@ -550,7 +572,13 @@ impl SpClient {
             });
         }
         crate::playplay::preload();
-        let files = match self.audio_files_for_track(track_uri).await {
+        // Run extended-metadata and Client-Token lookups concurrently to cut a
+        // full HTTPS round trip on cold launches and expired tokens.
+        let (files_res, token_prefetch) = tokio::join!(
+            self.audio_files_for_track(track_uri),
+            self.client_token_cached()
+        );
+        let files = match files_res {
             Ok(f) => f,
             Err(first_err) => {
                 let status = match &first_err {
@@ -560,10 +588,11 @@ impl SpClient {
                 if matches!(status, 401 | 403 | 404 | 429) {
                     return Err(first_err);
                 }
-                tokio::time::sleep(Duration::from_millis(300)).await;
+                tokio::time::sleep(Duration::from_millis(250)).await;
                 self.audio_files_for_track(track_uri).await?
             }
         };
+        let mut prefetched_token = token_prefetch.ok();
         let mut candidates: Vec<&AudioFileEntry> = files
             .iter()
             .filter(|f| matches!(f.format, 0 | 1 | 2 | 16 | 22))
@@ -599,9 +628,17 @@ impl SpClient {
         }
         let mut attempt = 0usize;
         let mut selected: Option<(&AudioFileEntry, Vec<u8>, Option<Vec<u8>>)> = None;
-        if preferred == Some(candidates[0].format) {
+        // Overlap PlayPlay license + CDN download for the top candidate when it
+        // matches our learned format hint OR is an Ogg stream (small enough that
+        // speculative download saves a full round trip without risking a 40 MB FLAC).
+        let overlap_first =
+            preferred == Some(candidates[0].format) || matches!(candidates[0].format, 0 | 1 | 2);
+        if overlap_first {
             let candidate = candidates[0];
-            let token = self.client_token_cached().await?;
+            let token = match prefetched_token.take() {
+                Some(t) => t,
+                None => self.client_token_cached().await?,
+            };
             let (license_res, download_res) = tokio::join!(
                 self.playplay_license(&candidate.file_id, &token),
                 self.download_audio_interactive(candidate.format, &candidate.file_id)
@@ -624,6 +661,7 @@ impl SpClient {
                         }
                         403 => {
                             self.clear_format_hint();
+                            persist_format_hint(None);
                             // Do not re-request this known-denied format in the loop.
                             candidates.remove(0);
                             if candidates.is_empty() {
@@ -637,7 +675,10 @@ impl SpClient {
         }
         if selected.is_none() {
             selected = Some(loop {
-                let client_token = self.client_token_cached().await?;
+                let client_token = match prefetched_token.take() {
+                    Some(t) if attempt == 0 => t,
+                    _ => self.client_token_cached().await?,
+                };
                 let mut picked = None;
                 let mut last_err = None;
                 for candidate in candidates.iter().copied() {
@@ -685,7 +726,11 @@ impl SpClient {
         }
         let (chosen, license, predownloaded) = selected.expect("audio candidate selected");
         if let Ok(mut guard) = shared_format_hint().lock() {
+            let changed = guard.map(|(f, _)| f) != Some(chosen.format);
             *guard = Some((chosen.format, Instant::now()));
+            if changed {
+                persist_format_hint(Some(chosen.format));
+            }
         }
         let mut enc = match predownloaded {
             Some(bytes) => bytes,
@@ -738,8 +783,15 @@ impl SpClient {
         }
         let (format, data) = self.fetch_decrypted_ogg(track_uri).await?;
         let data = Arc::new(data);
-        if !cache.is_some_and(|c| c.put(track_uri, format, &data).is_ok()) {
-            self.memory_put(track_uri, format, &data);
+        // Keep audio in memory for instant playback & persist to disk off the
+        // critical path so starting a song never blocks on disk I/O.
+        self.memory_put(track_uri, format, &data);
+        if let Some(cache) = cache.cloned() {
+            let uri = track_uri.to_string();
+            let buf = data.clone();
+            std::thread::spawn(move || {
+                let _ = cache.put(&uri, format, &buf);
+            });
         }
         Ok((format, data))
     }

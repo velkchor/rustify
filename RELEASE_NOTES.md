@@ -1,17 +1,17 @@
-# Spotirs 0.8.6
+# Spotirs 0.8.7
 
 ## What’s new
 
-- **Reliable Track Loading & Format Fallback**: Fixed `fetch_decrypted_ogg()` aborting immediately when the preferred format's CDN download fails or when a single format returns `404`/`5xx`; Spotirs now retries transient metadata/CDN failures once and falls through to all remaining Ogg/FLAC candidates.
-- **Automatic Corrupted Cache Recovery**: When a cached track fails to decode, Spotirs now evicts the broken cache entry and re-fetches a fresh stream from Spotify automatically.
-- **Accurate Playback Error Diagnostics**: `friendly()` now distinguishes `xmeta` / missing stream, CDN failures, decode errors, and `5xx` server errors instead of collapsing them into a generic toast.
+- **Faster Cold-Start Playback**: `fetch_decrypted_ogg()` now runs `audio_files_for_track()` and `client_token_cached()` concurrently with `tokio::join!`, overlaps PlayPlay license + CDN download for Ogg streams on the very first track, and persists the learned format hint across restarts so subsequent launches skip denied-format probing.
+- **Zero-Wait Disk Cache Writes**: Freshly fetched tracks start decoding directly from memory while disk cache persistence runs on a background thread instead of blocking playback start.
+- **Warmer HTTP Connections**: Enabled `tcp_nodelay`, a 90s idle connection pool (8 per host), and an 8s connect timeout in `reqwest` so track clicks reuse open TLS connections.
 
 ## Downloads
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.6-windows-x86_64-Setup.exe`, `Spotirs-0.8.6-windows-arm64-Setup.exe`, portable `.exe` builds |
+| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.7-windows-x86_64-Setup.exe`, `Spotirs-0.8.7-windows-arm64-Setup.exe`, portable `.exe` builds |
 | Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.AppImage`, `.tar.gz` (with `install.sh`), and standalone binaries |
 | Verification | All platforms | `SHA256SUMS.txt` |
 
-[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.6#license-and-third-party-resources)
+[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.7#license-and-third-party-resources)

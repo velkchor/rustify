@@ -1270,13 +1270,9 @@ impl Engine {
                 self.rt
                     .block_on(self.sp.fetch_decrypted_ogg_cached(&track.uri, Some(&self.cache)))
                     .map(|(format, data)| {
-                        // On a cache miss the download has just been written to disk.
-                        // Release its buffer before starting a long playback session.
-                        let decoder = match self.cache.open(&track.uri) {
-                            Some((f, file)) if f == format => StreamDecoder::cached(file),
-                            _ => StreamDecoder::audio(data),
-                        };
-                        (format, decoder)
+                        // Start decoding directly from the freshly fetched buffer;
+                        // disk cache persistence now runs on a background thread.
+                        (format, StreamDecoder::audio(data))
                     })
             };
             if self.drain_during_load() {
