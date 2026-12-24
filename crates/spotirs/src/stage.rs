@@ -575,6 +575,28 @@ impl Desk {
                 }
             } else if (fx.sx - 1.).abs() > 0.001 || fx.shade > 0.001 {
                 self.cover_squashed(ui, cb, &song.art, false, Icon::Music, 1., fx.shade);
+            } else if self.extra.parallax_cover && !video && !self.extra.reduce {
+                // Parallax Live Cover: breathing depth drift + subtle hover tilt + sweeping sheen.
+                let t = ui.ctx.time;
+                if playing {
+                    ui.ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 50 } else { 28 }));
+                }
+                let breath = 1.0 + (t * 0.55).sin() as f32 * 0.022;
+                let drift_x = (t * 0.38).sin() as f32 * 4.5;
+                let drift_y = (t * 0.29).cos() as f32 * 3.5;
+                let live_cb = Rect::from_center_size(
+                    cb.center() + vec2(drift_x, drift_y),
+                    cb.size() * breath,
+                );
+                self.cover(ui, live_cb, &song.art, false, Icon::Music);
+                let sheen = vec2((t * 0.42).cos() as f32, (t * 0.42).sin() as f32);
+                ui.painter().gradient(
+                    live_cb,
+                    Corner::Radius(theme::cover_corner(live_cb.width())),
+                    Color::white(0.08),
+                    Color::black(0.06),
+                    sheen,
+                );
             } else {
                 self.cover(ui, cb, &song.art, false, Icon::Music);
             }

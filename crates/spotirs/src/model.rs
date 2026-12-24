@@ -355,6 +355,8 @@ pub struct Extras {
     pub cover_style: u8,
     #[serde(default = "default_true")]
     pub cover_spin: bool,
+    #[serde(default = "default_true")]
+    pub parallax_cover: bool,
     /// 0 = Slow, 1 = Normal, 2 = Fast
     #[serde(default = "default_balanced")]
     pub cover_spin_speed: u8,
@@ -514,6 +516,7 @@ impl Default for Extras {
             smart_light_url: String::new(),
             cover_style: 0,
             cover_spin: true,
+            parallax_cover: true,
             cover_spin_speed: 1,
             bass_boost: 0,
             dual_output_enabled: false,

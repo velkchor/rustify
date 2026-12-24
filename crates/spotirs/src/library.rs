@@ -1199,6 +1199,10 @@ impl Desk {
             self.extra.cover_spin ^= true;
             self.save();
         }
+        if self.setting_switch(ui, i18n::tr("Parallax live cover (static art)"), self.extra.parallax_cover) {
+            self.extra.parallax_cover ^= true;
+            self.save();
+        }
         if self.extra.cover_spin {
             let b = self.setting(ui, i18n::tr("Spin speed"));
             let mut sp = (self.extra.cover_spin_speed as usize).min(2);

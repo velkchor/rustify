@@ -775,8 +775,8 @@ struct ImageEntry {
     blur: ImageId,
 }
 // Base RGBA surfaces, before GPU mipmaps. Keep visible covers through transitions.
-const ART_BUDGET: usize = 48 * 1024 * 1024;
-const MAX_PENDING_ART: usize = 24;
+const ART_BUDGET: usize = 28 * 1024 * 1024;
+const MAX_PENDING_ART: usize = 12;
 
 #[derive(Default)]
 pub struct Art {
@@ -826,7 +826,7 @@ impl Art {
         *self = Self::default();
     }
     pub fn trim(&mut self, ctx: &mut Context) {
-        while self.bytes > ART_BUDGET || self.images.len() > 160 {
+        while self.bytes > ART_BUDGET || self.images.len() > 96 {
             let Some(key) = self
                 .images
                 .iter()
@@ -846,6 +846,9 @@ impl Art {
             self.bytes -= e.bytes;
             ctx.remove_image(e.id);
             ctx.remove_image(e.blur);
+        }
+        if self.images.capacity() > self.images.len().saturating_mul(2) + 32 {
+            self.images.shrink_to_fit();
         }
     }
     pub fn insert(

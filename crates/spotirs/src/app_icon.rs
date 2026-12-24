@@ -1,6 +1,7 @@
 //! Customizable persistent app icons (never overwritten by auto-updates).
-//! Keeps `0: Spotirs`, `1: Signal`, and `3: Gear`, and adds authentic Spotify
-//! icon geometry (`2: Spotify`) plus 6 creative Spotify-inspired variants (`4..=9`).
+//! `0: Spotirs` uses `assets/spotirs_logo.png`.
+//! `1: Spotify` uses the user's exact cutout `assets/icon_spotify.png`.
+//! `2: Signal` and `3: Gear` are kept; `4..=9` are 6 completely distinct creative silhouettes.
 use rust_glass::winit::window::Icon as WinIcon;
 
 #[derive(Clone, Copy, Debug)]
@@ -12,29 +13,38 @@ pub struct AppIconChoice {
 
 pub const APP_ICONS: &[AppIconChoice] = &[
     AppIconChoice { id: "default", label: "Spotirs", index: 0 },
-    AppIconChoice { id: "classic_green", label: "Signal", index: 1 },
-    AppIconChoice { id: "spotify", label: "Spotify", index: 2 },
+    AppIconChoice { id: "spotify", label: "Spotify", index: 1 },
+    AppIconChoice { id: "signal", label: "Signal", index: 2 },
     AppIconChoice { id: "rust_gear", label: "Gear", index: 3 },
-    AppIconChoice { id: "neon_wave", label: "Neon Wave", index: 4 },
-    AppIconChoice { id: "obsidian_green", label: "Obsidian Green", index: 5 },
-    AppIconChoice { id: "aurora", label: "Aurora", index: 6 },
-    AppIconChoice { id: "glass_mint", label: "Glass Mint", index: 7 },
-    AppIconChoice { id: "inverted", label: "Inverted", index: 8 },
-    AppIconChoice { id: "holo_disc", label: "Holo Disc", index: 9 },
+    AppIconChoice { id: "boombox", label: "Boombox", index: 4 },
+    AppIconChoice { id: "equalizer", label: "Equalizer", index: 5 },
+    AppIconChoice { id: "headphones", label: "Headphones", index: 6 },
+    AppIconChoice { id: "starburst", label: "Starburst", index: 7 },
+    AppIconChoice { id: "cassette", label: "Cassette", index: 8 },
+    AppIconChoice { id: "crescent", label: "Crescent", index: 9 },
 ];
+
+fn load_embedded_png(bytes: &[u8], size: u32) -> Option<(u32, u32, Vec<u8>)> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let resized = if img.width() == size && img.height() == size {
+        img.to_rgba8()
+    } else {
+        img.resize_exact(size, size, image::imageops::FilterType::Lanczos3)
+            .to_rgba8()
+    };
+    Some((size, size, resized.into_raw()))
+}
 
 /// Returns `(width, height, rgba_bytes)` for the selected icon index.
 pub fn render_rgba(idx: u8, size: u32) -> (u32, u32, Vec<u8>) {
     if idx == 0 {
-        let bytes = include_bytes!("../../../assets/spotirs_logo.png");
-        if let Ok(img) = image::load_from_memory(bytes) {
-            let resized = if img.width() == size && img.height() == size {
-                img.to_rgba8()
-            } else {
-                img.resize_exact(size, size, image::imageops::FilterType::Lanczos3)
-                    .to_rgba8()
-            };
-            return (size, size, resized.into_raw());
+        if let Some(res) = load_embedded_png(include_bytes!("../../../assets/spotirs_logo.png"), size) {
+            return res;
+        }
+    }
+    if idx == 1 {
+        if let Some(res) = load_embedded_png(include_bytes!("../../../assets/icon_spotify.png"), size) {
+            return res;
         }
     }
     let s = size as f32;
@@ -82,46 +92,6 @@ fn rounded_box_sdf(u: f32, v: f32, half: f32, radius: f32) -> f32 {
     outside + dx.max(dy).min(0.0) - radius
 }
 
-/// Signed distance to a tilted rounded-cap Spotify soundwave arc.
-/// Evaluates a smooth circular arc centered below the mark with slight clockwise tilt (~10°).
-fn spotify_wave_mask(u: f32, v: f32, scale: f32) -> bool {
-    let angle = -0.17f32; // subtle iconic Spotify tilt
-    let ca = angle.cos();
-    let sa = angle.sin();
-    let ox = (u - 0.5) / scale;
-    let oy = (v - 0.5) / scale;
-    let x = ox * ca - oy * sa;
-    let y = ox * sa + oy * ca;
-
-    // 3 iconic arcs: (center_y, radius, half_span_angle, half_thickness)
-    let arcs: &[(f32, f32, f32, f32)] = &[
-        (0.56, 0.72, 0.37, 0.044),  // top thickest wave
-        (0.52, 0.54, 0.39, 0.037),  // middle wave
-        (0.49, 0.37, 0.42, 0.030),  // bottom shortest wave
-    ];
-    for &(cy, rad, span, thick) in arcs {
-        let dy = y - cy;
-        let dist = (x * x + dy * dy).sqrt();
-        // Angle measured from straight up (0, -1)
-        let theta = x.atan2(-dy);
-        if theta.abs() <= span {
-            if (dist - rad).abs() <= thick {
-                return true;
-            }
-        } else {
-            // Rounded end-caps
-            let cap_ang = span.copysign(theta);
-            let cx = rad * cap_ang.sin();
-            let cpy = cy - rad * cap_ang.cos();
-            let cd = ((x - cx).powi(2) + (y - cpy).powi(2)).sqrt();
-            if cd <= thick {
-                return true;
-            }
-        }
-    }
-    false
-}
-
 fn sample_icon(idx: u8, u: f32, v: f32) -> [u8; 4] {
     let dx = u - 0.5;
     let dy = v - 0.5;
@@ -130,13 +100,15 @@ fn sample_icon(idx: u8, u: f32, v: f32) -> [u8; 4] {
     let inside_sq = sq < 0.0;
     let inside_circ = r < 0.46;
     let white = [248, 250, 250, 255];
-    let sp_green = [29, 185, 84, 255]; // #1DB954
-    let sp_bright = [30, 215, 96, 255]; // #1ED760
-    let dark = [14, 16, 18, 255];
+    let sp_bright = [30, 215, 96, 255];
+    let mint = [74, 240, 178, 255];
+    let amber = [255, 184, 77, 255];
+    let violet = [164, 118, 255, 255];
+    let dark = [14, 16, 20, 255];
 
     match idx {
-        // 1: Signal (kept per user request)
-        1 => {
+        // 2: Signal (swapped with Spotify per user request)
+        2 => {
             if !inside_circ {
                 return [0, 0, 0, 0];
             }
@@ -145,18 +117,7 @@ fn sample_icon(idx: u8, u: f32, v: f32) -> [u8; 4] {
             let arc3 = (r - 0.08).abs() < 0.024 && dy < 0.11 && dx.abs() < 0.14;
             if arc1 || arc2 || arc3 { dark } else { sp_bright }
         }
-        // 2: Authentic Spotify icon (#1DB954 circle + tilted rounded-cap black soundwaves)
-        2 => {
-            if !inside_circ {
-                return [0, 0, 0, 0];
-            }
-            if spotify_wave_mask(u, v, 0.92) {
-                [10, 10, 10, 255]
-            } else {
-                sp_green
-            }
-        }
-        // 3: Gear (kept per user request)
+        // 3: Gear (kept)
         3 => {
             if !inside_sq {
                 return [0, 0, 0, 0];
@@ -171,90 +132,101 @@ fn sample_icon(idx: u8, u: f32, v: f32) -> [u8; 4] {
                 [18, 16, 18, 255]
             }
         }
-        // 4: Neon Wave (dark squircle + glowing emerald Spotify soundwaves)
+        // 4: Boombox (retro twin-speaker stereo deck + handle)
         4 => {
             if !inside_sq {
                 return [0, 0, 0, 0];
             }
-            if spotify_wave_mask(u, v, 0.94) {
+            let handle = v >= 0.24 && v <= 0.30 && (u - 0.5).abs() < 0.20 && !(v > 0.28 && (u - 0.5).abs() < 0.14);
+            let body = v >= 0.35 && v <= 0.72 && (u - 0.5).abs() < 0.36;
+            let sp_l = ((u - 0.30).powi(2) + (v - 0.55).powi(2)).sqrt();
+            let sp_r = ((u - 0.70).powi(2) + (v - 0.55).powi(2)).sqrt();
+            let deck = v >= 0.45 && v <= 0.60 && (u - 0.5).abs() < 0.09;
+            if sp_l < 0.11 || sp_r < 0.11 {
+                if sp_l < 0.045 || sp_r < 0.045 { return dark; }
                 return sp_bright;
             }
-            let glow = ((1.0 - r * 2.0).max(0.0) * 52.0) as u8;
-            [8, 14 + glow, 12 + glow / 2, 255]
+            if deck { return [42, 48, 56, 255]; }
+            if handle || body { return [226, 232, 236, 255]; }
+            [18, 20, 26, 255]
         }
-        // 5: Obsidian Green (matte black circle + thin emerald rim + bright Spotify waves)
+        // 5: Equalizer (5 bold asymmetric spectrum bars)
         5 => {
-            if !inside_circ {
+            if !inside_sq {
                 return [0, 0, 0, 0];
             }
-            if r > 0.425 {
-                return sp_bright;
+            let bars = [
+                (0.24, 0.14, amber),
+                (0.37, 0.28, sp_bright),
+                (0.50, 0.21, mint),
+                (0.63, 0.31, violet),
+                (0.76, 0.16, sp_bright),
+            ];
+            for (bx, bh, col) in bars {
+                if (u - bx).abs() < 0.042 && v >= 0.74 - bh * 1.4 && v <= 0.74 {
+                    return col;
+                }
             }
-            if spotify_wave_mask(u, v, 0.88) {
-                sp_bright
-            } else {
-                [12, 13, 15, 255]
-            }
+            [14, 15, 22, 255]
         }
-        // 6: Aurora (emerald -> teal -> violet gradient squircle + dark Spotify waves)
+        // 6: Headphones (studio curved headband + glowing ear-pads)
         6 => {
             if !inside_sq {
                 return [0, 0, 0, 0];
             }
-            if spotify_wave_mask(u, v, 0.90) {
-                return [10, 12, 16, 255];
-            }
-            let rr = (24.0 + v * 105.0).clamp(0.0, 255.0) as u8;
-            let gg = (218.0 - v * 108.0 + u * 20.0).clamp(0.0, 255.0) as u8;
-            let bb = (118.0 + u * 128.0).clamp(0.0, 255.0) as u8;
-            [rr, gg, bb, 255]
+            let arch = (r - 0.27).abs() < 0.042 && v <= 0.56;
+            let cup_l = (u - 0.24).abs() < 0.068 && v >= 0.48 && v <= 0.72;
+            let cup_r = (u - 0.76).abs() < 0.068 && v >= 0.48 && v <= 0.72;
+            if cup_l || cup_r { return sp_bright; }
+            if arch { return white; }
+            [18, 26, 30, 255]
         }
-        // 7: Glass Mint (frosted dark-teal squircle + white Spotify waves)
+        // 7: Starburst (8-point harmonic sonic star)
         7 => {
             if !inside_sq {
                 return [0, 0, 0, 0];
             }
-            if spotify_wave_mask(u, v, 0.90) {
-                return white;
+            let angle = dy.atan2(dx);
+            let spikes = 0.24 + 0.13 * (angle * 8.0).cos();
+            if r < 0.07 { return white; }
+            if r < spikes {
+                let t = (r / 0.37).clamp(0.0, 1.0);
+                return [
+                    (46.0 + t * 120.0) as u8,
+                    (232.0 - t * 110.0) as u8,
+                    (155.0 + t * 90.0) as u8,
+                    255,
+                ];
             }
-            let shade = (1.0 - (v * 0.6 + r * 0.4)).clamp(0.0, 1.0);
-            [
-                (16.0 + shade * 28.0) as u8,
-                (52.0 + shade * 112.0) as u8,
-                (44.0 + shade * 82.0) as u8,
-                255,
-            ]
+            [12, 12, 18, 255]
         }
-        // 8: Inverted (clean white circle + #1DB954 Spotify waves)
+        // 8: Cassette (retro tape deck with amber/emerald label & twin reels)
         8 => {
-            if !inside_circ {
+            if !inside_sq {
                 return [0, 0, 0, 0];
             }
-            if spotify_wave_mask(u, v, 0.90) {
-                sp_green
-            } else {
-                white
+            let shell = (u - 0.5).abs() < 0.35 && (v - 0.5).abs() < 0.24;
+            let label = (u - 0.5).abs() < 0.29 && v >= 0.32 && v <= 0.54;
+            let reel_l = ((u - 0.37).powi(2) + (v - 0.46).powi(2)).sqrt();
+            let reel_r = ((u - 0.63).powi(2) + (v - 0.46).powi(2)).sqrt();
+            if reel_l < 0.065 || reel_r < 0.065 { return dark; }
+            if label {
+                return if v < 0.40 { amber } else { white };
             }
+            if shell { return [40, 44, 52, 255]; }
+            [16, 17, 22, 255]
         }
-        // 9: Holo Disc (metallic vinyl/CD disc + emerald ring + Spotify waves)
+        // 9: Crescent (midnight vinyl moon cradling glowing emerald orb)
         _ => {
-            if !inside_circ {
+            if !inside_sq {
                 return [0, 0, 0, 0];
             }
-            if (r - 0.39).abs() < 0.025 {
-                return sp_bright;
-            }
-            if spotify_wave_mask(u, v, 0.80) {
-                return white;
-            }
-            let groove = ((r * 75.0).sin().abs() * 20.0) as u8;
-            let spec = (((dy.atan2(dx) * 2.0).cos().abs()) * 32.0) as u8;
-            [
-                16 + groove + spec / 2,
-                20 + groove + spec,
-                22 + groove + spec,
-                255,
-            ]
+            let outer = r < 0.32;
+            let inner = ((u - 0.59).powi(2) + (v - 0.43).powi(2)).sqrt() < 0.26;
+            let orb = ((u - 0.63).powi(2) + (v - 0.41).powi(2)).sqrt() < 0.10;
+            if orb { return sp_bright; }
+            if outer && !inner { return violet; }
+            [12, 14, 22, 255]
         }
     }
 }
@@ -290,8 +262,10 @@ mod tests {
     }
 
     #[test]
-    fn spotify_slot_matches_expected_label_and_wave_mask() {
-        assert_eq!(APP_ICONS[2].label, "Spotify");
-        assert!(spotify_wave_mask(0.5, 0.35, 0.92) || spotify_wave_mask(0.5, 0.50, 0.92));
+    fn spotify_and_signal_order_matches_request() {
+        assert_eq!(APP_ICONS[0].label, "Spotirs");
+        assert_eq!(APP_ICONS[1].label, "Spotify");
+        assert_eq!(APP_ICONS[2].label, "Signal");
+        assert_eq!(APP_ICONS[3].label, "Gear");
     }
 }

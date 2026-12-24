@@ -1701,7 +1701,7 @@ impl Desk {
                                     }
                                 }
                             }
-                            if self.pages.len() > 48 {
+                            if self.pages.len() > 20 {
                                 self.pages.retain(|k, _| {
                                     *k == self.route
                                         || *k == Route::Profile
@@ -1710,6 +1710,7 @@ impl Desk {
                                         || Some(k) == self.v.restore.as_ref()
                                         || Some(k) == self.v.pending_play.as_ref()
                                 });
+                                self.pages.shrink_to_fit();
                             }
                             if self.v.edit_when_ready.as_deref() == Some(r.uri()) && self.route == r
                             {
