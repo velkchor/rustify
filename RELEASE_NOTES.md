@@ -1,24 +1,19 @@
-# Spotirs 0.8.0
+# Spotirs 0.8.1
 
 ## What’s new
 
-- **36 Original Spotirs Themes**: Renamed all presets to original Spotirs names (removed third-party branding) and added 6 new community-inspired presets (**Slate Cobalt**, **Noir Vinyl**, **Sunset Horizon**, **Obsidian Twin**, **Ultraviolet**, **Seafoam Deck**).
-- **Persistent App Icon Switcher (Settings → App Icon)**: Choose from 10 crisp icons (**Spotirs**, **Signal**, **Pulse Ring**, **Gear**, **Waveform**, **Vinyl**, **Glow Bars**, **Duet**, **Prism**, **Fluent**) with live taskbar & tray preview. Applies immediately at runtime and persists across updates.
-- **Upgraded Discord Rich Presence Panel**: Added **Show when paused**, **Hide details**, and a live **Profile Card + Member List** preview wired directly to Discord RPC output.
-- **Windows Taskbar Progress Bar**: Native `ITaskbarList3` progress & paused-state bar on the taskbar icon alongside Thumbnail Toolbar buttons.
-- **Audio Device Hot-Swap Recovery**: Automatically switches to the default OS output and resumes playback when headphones/DACs disconnect.
-- **Track Notes, Tags & 1–5 Star Ratings**: Persistent local per-track notes, comma-separated tags, and star ratings.
-- **Multi-Format Playlist Importer & MusicBrainz Auto-Fill**: Parse M3U/M3U8, PLS, XSPF, YouTube Music JSON, and Apple Music TSV/CSV; fetch missing local metadata & Cover Art Archive covers via MusicBrainz.
-- **Stream Deck / Touch Portal / Waybar / Polybar Bridge & OBS Alerts**: Extended `:9999` with `/api/control?cmd=...`, `/api/waybar`, custom `/api/song` template support, and track-change alert motion in `/overlay`.
-- **Smart Lights (WLED / Home Assistant / Hue)**: Live cover RGB color sync webhook.
-- **CLI Shell Completions & Anonymized Debug Bundle**: Added `spotirs-cli completions <bash|zsh|fish|powershell>` and one-click anonymized diagnostic bundle export.
+- **Authentic Spotify App Icon Variants**: Replaced `Pulse Ring` with **`Spotify`** using true tilted, rounded-cap `#1DB954` Spotify soundwave arcs. Kept **`Spotirs`**, **`Signal`**, and **`Gear`**, and redesigned the other 6 slots as creative Spotify-inspired variants (**`Neon Wave`**, **`Obsidian Green`**, **`Aurora`**, **`Glass Mint`**, **`Inverted`**, **`Holo Disc`**).
+- **Now Playing Album Cover Customization**: Choose between **Square**, **Vinyl**, **CD** (with metallic iridescent sheen), **Circle**, and **Cassette** (with twin spinning reels), plus **Spin cover while playing** toggle and **Slow / Normal / Fast** speed control.
+- **Corner Roundness `Dock` Mode**: Added a fourth **`Dock`** corner option for ultra-soft pill-style rounding across panels and floating bars.
+- **Dynamic Bass Boost & Dual Output Settings**: Added live **Off / Soft / Punchy / Deep** bass boost directly wired to the equalizer, plus **Dual output device mirror** configuration.
+- **AI Smart Discovery, Language Learning Mode & Discord Voice Bot Bridge**: Natural-language mood/activity discovery that searches and plays tracks live, lyrics vocabulary learning mode toggle, and a configurable **Spotirs Bot** voice channel bridge webhook.
 
 ## Downloads
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.0-windows-x86_64-Setup.exe`, `Spotirs-0.8.0-windows-arm64-Setup.exe`, portable `.exe` builds |
+| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.1-windows-x86_64-Setup.exe`, `Spotirs-0.8.1-windows-arm64-Setup.exe`, portable `.exe` builds |
 | Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.AppImage`, `.tar.gz` (with `install.sh`), and standalone binaries |
 | Verification | All platforms | `SHA256SUMS.txt` |
 
-[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.0#license-and-third-party-resources)
+[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.1#license-and-third-party-resources)

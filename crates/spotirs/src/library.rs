@@ -1165,10 +1165,15 @@ impl Desk {
             self.save();
         }
 
-        // Corner roundness, Font size, Sidebar position, Player bar style
+        // Corner roundness, Album cover style, Font size, Sidebar position, Player bar style
         let b = self.setting(ui, i18n::tr("Corner roundness"));
-        let mut cs = (self.extra.corner_style as usize).min(2);
-        let cs_labels = [i18n::tr("Sharp"), i18n::tr("Balanced"), i18n::tr("Round")];
+        let mut cs = (self.extra.corner_style as usize).min(3);
+        let cs_labels = [
+            i18n::tr("Sharp"),
+            i18n::tr("Balanced"),
+            i18n::tr("Round"),
+            "Dock",
+        ];
         if ui
             .in_rect("corner-style", b, |ui| {
                 ui.add(Segmented::new(&mut cs, &cs_labels).width(b.width()))
@@ -1177,6 +1182,35 @@ impl Desk {
         {
             self.extra.corner_style = cs as u8;
             self.save();
+        }
+        let b = self.setting(ui, i18n::tr("Album cover style"));
+        let mut cv = (self.extra.cover_style as usize).min(4);
+        let cv_labels = ["Square", "Vinyl", "CD", "Circle", "Cassette"];
+        if ui
+            .in_rect("cover-style", b, |ui| {
+                ui.add(Segmented::new(&mut cv, &cv_labels).width(b.width()))
+            })
+            .changed()
+        {
+            self.extra.cover_style = cv as u8;
+            self.save();
+        }
+        if self.setting_switch(ui, i18n::tr("Spin cover while playing"), self.extra.cover_spin) {
+            self.extra.cover_spin ^= true;
+            self.save();
+        }
+        if self.extra.cover_spin {
+            let b = self.setting(ui, i18n::tr("Spin speed"));
+            let mut sp = (self.extra.cover_spin_speed as usize).min(2);
+            if ui
+                .in_rect("cover-spin-speed", b, |ui| {
+                    ui.add(Segmented::new(&mut sp, &["Slow", "Normal", "Fast"]).width(b.width()))
+                })
+                .changed()
+            {
+                self.extra.cover_spin_speed = sp as u8;
+                self.save();
+            }
         }
         let b = self.setting(ui, i18n::tr("Font size"));
         let mut fs = (self.extra.font_scale as usize).min(2);
@@ -1629,6 +1663,88 @@ impl Desk {
             ui,
             "Uses the Spotirs Discord application. The GitHub button is visible to other viewers; Discord hides it from your own profile.",
         );
+        heading(ui, "Discord Voice Bot (Spotirs Bot)");
+        let b = self.setting(ui, "Bridge webhook URL");
+        let r = ui.in_rect("discord-bot-url", b, |ui| {
+            ui.add(TextEdit::new(&mut self.extra.discord_bot_url).hint("http://127.0.0.1:8765/voice").width(b.width()))
+        });
+        if r.focused { self.v.editing = true; }
+        if r.changed { self.save(); }
+        let b = self.setting(ui, "Voice channel ID");
+        let r = ui.in_rect("discord-bot-ch", b, |ui| {
+            ui.add(TextEdit::new(&mut self.extra.discord_bot_channel).hint("123456789012345678").width(b.width()))
+        });
+        if r.focused { self.v.editing = true; }
+        if r.changed { self.save(); }
+        ui.horizontal(|ui| {
+            if action(ui, "Join & stream current", Icon::Play, false) {
+                let uri = self.audio.now_playing.as_ref().map(|t| t.uri.as_str()).unwrap_or("");
+                discord_bot::send_bot_command(&self.extra.discord_bot_url, &self.extra.discord_bot_channel, "join_play", uri);
+                ui.ctx.toast(Some(Icon::Check), "Sent join_play to Spotirs Bot");
+            }
+            if action(ui, "Leave voice", Icon::Close, false) {
+                discord_bot::send_bot_command(&self.extra.discord_bot_url, &self.extra.discord_bot_channel, "leave", "");
+                ui.ctx.toast(Some(Icon::Check), "Sent leave to Spotirs Bot");
+            }
+        });
+        heading(ui, i18n::tr("Dynamic Bass Boost & Dual Output"));
+        let b = self.setting(ui, i18n::tr("Dynamic bass boost"));
+        let mut bb = (self.extra.bass_boost as usize).min(3);
+        if ui
+            .in_rect("bass-boost", b, |ui| {
+                ui.add(Segmented::new(&mut bb, &["Off", "Soft", "Punchy", "Deep"]).width(b.width()))
+            })
+            .changed()
+        {
+            self.extra.bass_boost = bb as u8;
+            let boost = match bb { 1 => 2.5, 2 => 5.0, 3 => 7.5, _ => 0.0 };
+            self.extra.eq_gains[0] = boost;
+            self.extra.eq_gains[1] = boost * 0.7;
+            self.extra.eq_enabled = bb > 0 || self.extra.eq_enabled;
+            self.player.equalizer().configure(self.extra.eq_config());
+            self.save();
+        }
+        if self.setting_switch(ui, i18n::tr("Dual output device mirror"), self.extra.dual_output_enabled) {
+            self.extra.dual_output_enabled ^= true;
+            self.save();
+        }
+        if self.extra.dual_output_enabled {
+            let b = self.setting(ui, "Secondary output device");
+            let r = ui.in_rect("secondary-output", b, |ui| {
+                ui.add(TextEdit::new(&mut self.extra.secondary_output).hint("Bluetooth speaker / Virtual Cable").width(b.width()))
+            });
+            if r.focused { self.v.editing = true; }
+            if r.changed { self.save(); }
+        }
+        if self.setting_switch(ui, i18n::tr("Language learning mode (lyrics vocab)"), self.extra.lyrics_learn_mode) {
+            self.extra.lyrics_learn_mode ^= true;
+            self.save();
+        }
+        heading(ui, i18n::tr("AI Smart Discovery"));
+        let b = self.setting(ui, "Mood / activity prompt");
+        let r = ui.in_rect("ai-discovery-in", b, |ui| {
+            ui.add(TextEdit::new(&mut self.v.ai_discovery_buf).hint("late night rainy drive turkish rock").width(b.width()))
+        });
+        if r.focused { self.v.editing = true; }
+        if action(ui, i18n::tr("Discover & play"), Icon::Play, true) {
+            let q = discord_bot::discovery_query(&self.v.ai_discovery_buf);
+            self.v.ai_discovery_status = format!("Searching: {q}");
+            let api = self.jobs.api.clone();
+            let player = self.player.clone();
+            tokio::spawn(async move {
+                let pf = Pathfinder::new(api);
+                if let Ok(raw) = pf.search_desktop(&q).await {
+                    let data = spotirs_core::catalog::parse_search(&raw, &q);
+                    if let Some(t) = data.tracks.into_iter().next() {
+                        player.send(PlayerCommand::PlayTrack(t));
+                    }
+                }
+            });
+            ui.ctx.toast(Some(Icon::Check), &self.v.ai_discovery_status);
+        }
+        if !self.v.ai_discovery_status.is_empty() {
+            para(ui, &self.v.ai_discovery_status);
+        }
         heading(ui, i18n::tr("Scrobbling (Last.fm & ListenBrainz)"));
         if self.setting_switch(ui, "ListenBrainz", self.extra.listenbrainz_enabled) {
             self.extra.listenbrainz_enabled ^= true;

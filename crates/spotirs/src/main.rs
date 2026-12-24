@@ -7,6 +7,7 @@ mod connect;
 mod cover_upscale;
 mod credits;
 mod diagnostics;
+mod discord_bot;
 mod dj;
 mod equalizer;
 mod hotkeys;

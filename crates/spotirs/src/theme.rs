@@ -1527,6 +1527,8 @@ pub fn corner(base: f32) -> f32 {
         0 => (base * 0.42).clamp(3.0, 14.0),
         // Round: user explicitly wants soft rounded corners without theme double-shrinking.
         2 => (base * 1.32).clamp(8.0, 42.0),
+        // Dock: ultra-soft macOS-Dock pill geometry.
+        3 => (base * 1.65).clamp(14.0, 48.0),
         // Balanced: blend active theme geometry gently with requested base radius.
         _ => {
             let theme_factor = (s.card_radius / 14.0).clamp(0.70, 1.30);
@@ -1545,13 +1547,14 @@ pub fn bar_corner(player_style: u8) -> f32 {
         // Compact centered floating pill (78px tall -> 39px is a true capsule).
         2 => match s.corner_style {
             0 => 10.0,
-            2 => 39.0,
+            2 | 3 => 39.0,
             _ => s.bar_radius.clamp(20.0, 30.0),
         },
         // Floating glass dock (94px tall).
         _ => match s.corner_style {
             0 => 10.0,
             2 => 38.0,
+            3 => 47.0,
             _ => s.bar_radius.clamp(16.0, 30.0),
         },
     }
@@ -1563,6 +1566,7 @@ pub fn panel_corner(base: f32) -> f32 {
     match s.corner_style {
         0 => 10.0,
         2 => (base + 8.0).clamp(24.0, 36.0),
+        3 => (base + 14.0).clamp(28.0, 44.0),
         _ => {
             let theme_factor = (s.card_radius / 14.0).clamp(0.75, 1.25);
             (base * theme_factor).clamp(12.0, 30.0)
@@ -1680,10 +1684,11 @@ pub fn compute_with_cover(extra: &Extras, cover_color: Option<u32>) -> LiveStyle
             .unwrap_or_else(|| color_from_u32(extra.custom_accent))
     };
 
-    let corner_style = extra.corner_style.min(2);
+    let corner_style = extra.corner_style.min(3);
     let corner_scale = match corner_style {
         0 => 0.45,
         2 => 1.35,
+        3 => 1.65,
         _ => 1.0,
     };
     let font_scale = match extra.font_scale {

@@ -250,7 +250,7 @@ pub struct Extras {
     pub glow_intensity: f32,
     #[serde(default = "default_wallpaper_dim")]
     pub wallpaper_dim: f32,
-    /// 0 = Sharp, 1 = Balanced, 2 = Round
+    /// 0 = Sharp, 1 = Balanced, 2 = Round, 3 = Dock
     #[serde(default = "default_balanced")]
     pub corner_style: u8,
     /// 0 = Compact, 1 = Normal, 2 = Large
@@ -349,6 +349,31 @@ pub struct Extras {
     pub smart_light_enabled: bool,
     #[serde(default)]
     pub smart_light_url: String,
+    // --- Now Playing Cover Customization ---
+    /// 0 = Square, 1 = Vinyl, 2 = CD, 3 = Circle, 4 = Cassette
+    #[serde(default)]
+    pub cover_style: u8,
+    #[serde(default = "default_true")]
+    pub cover_spin: bool,
+    /// 0 = Slow, 1 = Normal, 2 = Fast
+    #[serde(default = "default_balanced")]
+    pub cover_spin_speed: u8,
+    // --- Dynamic Bass Boost & Dual Output ---
+    /// 0 = Off, 1 = Soft (+2.5 dB), 2 = Punchy (+5 dB), 3 = Deep (+7.5 dB)
+    #[serde(default)]
+    pub bass_boost: u8,
+    #[serde(default)]
+    pub dual_output_enabled: bool,
+    #[serde(default)]
+    pub secondary_output: String,
+    // --- Language Learning Mode ---
+    #[serde(default)]
+    pub lyrics_learn_mode: bool,
+    // --- Discord Voice Channel "Spotirs Bot" Bridge ---
+    #[serde(default)]
+    pub discord_bot_url: String,
+    #[serde(default)]
+    pub discord_bot_channel: String,
 }
 fn default_song_tpl() -> String {
     "Now playing: {title} — {artist}".into()
@@ -487,6 +512,15 @@ impl Default for Extras {
             obs_song_template: default_song_tpl(),
             smart_light_enabled: false,
             smart_light_url: String::new(),
+            cover_style: 0,
+            cover_spin: true,
+            cover_spin_speed: 1,
+            bass_boost: 0,
+            dual_output_enabled: false,
+            secondary_output: String::new(),
+            lyrics_learn_mode: false,
+            discord_bot_url: String::new(),
+            discord_bot_channel: String::new(),
         }
     }
 }
@@ -692,6 +726,8 @@ pub struct View {
     pub last_light_playing: bool,
     pub audio_hotswap_tried: bool,
     pub icon_previews: Vec<ImageId>,
+    pub ai_discovery_buf: String,
+    pub ai_discovery_status: String,
     pub tag_editor: tag_editor::TagEditorState,
     pub game_mode_active: bool,
     pub game_check_at: f64,
