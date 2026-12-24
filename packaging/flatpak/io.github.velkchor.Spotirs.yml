@@ -28,13 +28,13 @@ modules:
       - type: archive
         only-arches:
           - x86_64
-        url: https://github.com/velkchor/spotirs/releases/download/v0.8.3/spotirs-0.8.3-linux-x86_64.tar.gz
-        sha256: 8aee548bb52330cca77403f5ba897ec407bf1ef51003f89c15e2d987453d315a
+        url: https://github.com/velkchor/spotirs/releases/download/v0.8.4/spotirs-0.8.4-linux-x86_64.tar.gz
+        sha256: e8f33e4b585af750dd7fd6c3f9f6eb3f0d328a3b071ad6199ce16eefeab57935
       - type: archive
         only-arches:
           - aarch64
-        url: https://github.com/velkchor/spotirs/releases/download/v0.8.3/spotirs-0.8.3-linux-aarch64.tar.gz
-        sha256: 28e364206610ff83bdaa3d6699182cc2c0d4d6eab6b97fba5a8e9b5498819e21
+        url: https://github.com/velkchor/spotirs/releases/download/v0.8.4/spotirs-0.8.4-linux-aarch64.tar.gz
+        sha256: b528b4b8c941d78b52cfc653a938393dcc7b568f9086a6cc0b8f62657c73de9b
       - type: file
         path: io.github.velkchor.Spotirs.desktop
       - type: file
