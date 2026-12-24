@@ -35,26 +35,6 @@ mod imp {
     pub fn init(_window: &rust_glass::winit::window::Window) {}
     pub fn update(_playing: bool) {}
     pub fn set_progress(_position_ms: u64, _duration_ms: u64, _playing: bool, _paused: bool) {}
-    pub fn set_progress(position_ms: u64, duration_ms: u64, playing: bool, paused: bool) {
-        let raw = HWND_RAW.load(Ordering::Relaxed);
-        if raw == 0 {
-            return;
-        }
-        let Some(tbl) = taskbar_list() else {
-            return;
-        };
-        let w = hwnd(raw);
-        unsafe {
-            if duration_ms == 0 || (!playing && !paused) {
-                let _ = tbl.SetProgressState(w, TBPF_NOPROGRESS);
-            } else {
-                let state = if paused { TBPF_PAUSED } else { TBPF_NORMAL };
-                let _ = tbl.SetProgressState(w, state);
-                let _ = tbl.SetProgressValue(w, position_ms.min(duration_ms), duration_ms);
-            }
-        }
-    }
-
     pub fn next() -> Option<ThumbCommand> {
         None
     }
