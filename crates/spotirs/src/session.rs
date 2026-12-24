@@ -165,6 +165,7 @@ impl Desk {
             extra.connect_id = uuid::Uuid::new_v4().simple().to_string();
         }
         let obs_port_buf = extra.obs_port.to_string();
+        let room_port_buf = extra.room_port.to_string();
         let saved_accounts = if cfg!(test) {
             Vec::new()
         } else {
@@ -208,10 +209,12 @@ impl Desk {
             news: updater::News::startup(),
             stats: stats::StatsTracker::load(),
             obs: obs_overlay::ObsServer::default(),
+            room: listen_together::ListenTogether::default(),
             v: View {
                 stats_range: 2,
                 saved_accounts,
                 obs_port_buf,
+                room_port_buf,
                 ai_memory: local_ai::AiMemory::load(),
                 ..View::default()
             },
@@ -225,6 +228,8 @@ impl Desk {
         if !cfg!(test) {
             d.jobs.dj_access();
             d.obs.sync_config(d.extra.obs_enabled, d.extra.obs_port);
+            d.v.hotkey_errors =
+                hotkeys::apply(d.extra.global_hotkeys_enabled, &d.extra.global_hotkeys);
         }
         if d.extra.discord && !cfg!(test) {
             d.presence = discord::spawn()
@@ -1196,6 +1201,106 @@ impl Desk {
             p.clear()
         }
     }
+    pub fn nudge_volume(&mut self, delta: f32) {
+        let next = (self.audio.volume + delta).clamp(0.0, 1.0);
+        self.set_volume_active(next);
+    }
+    pub fn toggle_mute(&mut self) {
+        self.mute();
+    }
+    pub fn toggle_current_like(&mut self, ctx: &mut Context) {
+        if let Some(t) = self.audio.now_playing.clone() {
+            self.like(ctx, &t);
+        }
+    }
+    pub fn sync_room(&mut self, ctx: Option<&mut Context>) {
+        if cfg!(test) {
+            return;
+        }
+        match self.room.mode() {
+            listen_together::RoomMode::Hosting => {
+                let now = ctx.as_ref().map(|c| c.time).unwrap_or(self.v.room_sync_at + 3.1);
+                let (uri, title, artist, art_url) = self
+                    .audio
+                    .now_playing
+                    .as_ref()
+                    .map(|t| {
+                        (
+                            t.uri.clone(),
+                            t.title.clone(),
+                            t.artist_names.clone(),
+                            t.art.pick(300).unwrap_or_default().to_string(),
+                        )
+                    })
+                    .unwrap_or_default();
+                let playing = self.audio.is_playing();
+                let changed = uri != self.v.room_last_uri || playing != self.v.room_last_playing;
+                if changed || now - self.v.room_sync_at >= 3.0 {
+                    self.v.room_sync_at = now;
+                    self.v.room_last_uri = uri.clone();
+                    self.v.room_last_playing = playing;
+                    self.room.broadcast_sync(listen_together::SyncPayload {
+                        uri,
+                        title,
+                        artist,
+                        art_url,
+                        position_ms: self.audio.position_ms,
+                        playing,
+                        seq: 0,
+                    });
+                }
+            }
+            listen_together::RoomMode::Guest => {
+                let mut toast_msg = None;
+                while let Some(ev) = self.room.drain_event() {
+                    match ev {
+                        listen_together::RoomEvent::Status(s) => toast_msg = Some(s),
+                        listen_together::RoomEvent::ApplySync(sync) => {
+                            if sync.uri.is_empty() {
+                                continue;
+                            }
+                            let cur_uri = self
+                                .audio
+                                .now_playing
+                                .as_ref()
+                                .map(|t| t.uri.as_str())
+                                .unwrap_or("");
+                            if cur_uri != sync.uri {
+                                let api = self.jobs.api.clone();
+                                let player = self.player.clone();
+                                let uri = sync.uri.clone();
+                                let pos = sync.position_ms;
+                                let play_now = sync.playing;
+                                tokio::spawn(async move {
+                                    let pf = Pathfinder::new(api);
+                                    if let Ok(t) = spotirs_core::catalog::load_track(&pf, &uri).await {
+                                        player.send(PlayerCommand::PlayTrack(t));
+                                        if pos > 0 {
+                                            player.send(PlayerCommand::SeekMs(pos));
+                                        }
+                                        if !play_now {
+                                            player.send(PlayerCommand::SetPaused(true));
+                                        }
+                                    }
+                                });
+                            } else {
+                                if self.audio.is_playing() != sync.playing {
+                                    self.player.send(PlayerCommand::SetPaused(!sync.playing));
+                                }
+                                if listen_together::should_seek(self.audio.position_ms, sync.position_ms) {
+                                    self.player.send(PlayerCommand::SeekMs(sync.position_ms));
+                                }
+                            }
+                        }
+                    }
+                }
+                if let (Some(c), Some(msg)) = (ctx, toast_msg) {
+                    c.toast(Some(Icon::Warning), &msg);
+                }
+            }
+            listen_together::RoomMode::Idle => {}
+        }
+    }
     pub fn sync_tray(&mut self) {
         let a = &self.audio;
         let tip = match a.now_playing.as_ref().filter(|_| a.playing || a.paused) {
@@ -1209,7 +1314,9 @@ impl Desk {
             }
             None => "Spotirs".into(),
         };
-        tray::status(&tip, a.is_playing());
+        let is_playing = a.is_playing();
+        tray::status(&tip, is_playing);
+        taskbar::update(is_playing);
     }
     pub fn active_lyrics_lang(&self) -> String {
         let pref = self.extra.lyrics_target_lang.trim();
@@ -1801,6 +1908,7 @@ impl Desk {
         }
         self.sync_discord();
         self.sync_obs();
+        self.sync_room(Some(ctx));
         self.sync_tray();
         if self.extra.game_mode_auto && ctx.time - self.v.game_check_at > 5.0 {
             self.v.game_check_at = ctx.time;

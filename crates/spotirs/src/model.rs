@@ -323,6 +323,22 @@ pub struct Extras {
     // --- Concerts & Taste Match ---
     #[serde(default)]
     pub concert_city: String,
+    // --- System Tray & Global Hotkeys ---
+    #[serde(default = "default_true")]
+    pub close_to_tray: bool,
+    #[serde(default = "default_true")]
+    pub global_hotkeys_enabled: bool,
+    #[serde(default = "default_global_hotkeys")]
+    pub global_hotkeys: HashMap<String, String>,
+    // --- Listen Together ---
+    #[serde(default = "default_room_port")]
+    pub room_port: u16,
+}
+fn default_global_hotkeys() -> HashMap<String, String> {
+    crate::hotkeys::default_bindings()
+}
+fn default_room_port() -> u16 {
+    crate::listen_together::DEFAULT_ROOM_PORT
 }
 fn default_fps_unlimited() -> u8 {
     3
@@ -442,6 +458,10 @@ impl Default for Extras {
             sr_enabled: false,
             sr_blacklist: String::new(),
             concert_city: String::new(),
+            close_to_tray: true,
+            global_hotkeys_enabled: true,
+            global_hotkeys: default_global_hotkeys(),
+            room_port: default_room_port(),
         }
     }
 }
@@ -628,6 +648,15 @@ pub struct View {
     pub switch_account: Option<String>,
     pub add_account: bool,
     pub obs_port_buf: String,
+    pub room_port_buf: String,
+    pub room_target_buf: String,
+    pub room_code_buf: String,
+    pub room_name_buf: String,
+    pub room_chat_buf: String,
+    pub room_sync_at: f64,
+    pub room_last_uri: String,
+    pub room_last_playing: bool,
+    pub hotkey_errors: Vec<String>,
     pub tag_editor: tag_editor::TagEditorState,
     pub game_mode_active: bool,
     pub game_check_at: f64,
@@ -635,8 +664,6 @@ pub struct View {
     pub sleep_fade_restore_vol: Option<f32>,
     pub private_session_until: Option<std::time::Instant>,
     pub private_menu_open: bool,
-    pub selected_tracks: HashSet<String>,
-    pub taste_match_input: String,
     pub ai_memory: local_ai::AiMemory,
     pub lyrics_translations: lyrics_translate::TranslationCache,
     pub offline_tracks: HashSet<String>,

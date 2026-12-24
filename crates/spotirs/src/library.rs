@@ -1683,6 +1683,189 @@ impl Desk {
                 ),
             );
         }
+        heading(ui, i18n::tr("System Tray & Global Hotkeys"));
+        if self.setting_switch(ui, i18n::tr("Minimize to tray on close"), self.extra.close_to_tray) {
+            self.extra.close_to_tray ^= true;
+            self.save();
+        }
+        ui.horizontal(|ui| {
+            if action(ui, i18n::tr("Minimize to tray"), Icon::ChevronDown, false) {
+                tray::hide_to_tray();
+            }
+        });
+        if self.setting_switch(
+            ui,
+            i18n::tr("Enable global hotkeys"),
+            self.extra.global_hotkeys_enabled,
+        ) {
+            self.extra.global_hotkeys_enabled ^= true;
+            self.v.hotkey_errors =
+                hotkeys::apply(self.extra.global_hotkeys_enabled, &self.extra.global_hotkeys);
+            self.save();
+        }
+        if self.extra.global_hotkeys_enabled {
+            for hk in hotkeys::HotkeyAction::ALL {
+                let key = hk.key();
+                let hb = self.setting(ui, i18n::tr(hk.label()));
+                let entry = self
+                    .extra
+                    .global_hotkeys
+                    .entry(key.to_string())
+                    .or_insert_with(|| hk.default_combo().to_string());
+                let hr = ui.in_rect(format!("hk-{key}"), hb, |ui| {
+                    ui.add(
+                        TextEdit::new(entry)
+                            .hint(hk.default_combo())
+                            .width(hb.width()),
+                    )
+                });
+                if hr.focused {
+                    self.v.editing = true;
+                }
+            }
+            ui.horizontal(|ui| {
+                if action(ui, i18n::tr("Apply hotkeys"), Icon::Check, false) {
+                    self.v.hotkey_errors =
+                        hotkeys::apply(self.extra.global_hotkeys_enabled, &self.extra.global_hotkeys);
+                    self.save();
+                    if self.v.hotkey_errors.is_empty() {
+                        ui.ctx.toast(Some(Icon::Check), i18n::tr("Hotkeys updated"));
+                    } else {
+                        ui.ctx.toast(Some(Icon::Warning), &self.v.hotkey_errors[0]);
+                    }
+                }
+                if action(ui, i18n::tr("Reset defaults"), Icon::Repeat, false) {
+                    self.extra.global_hotkeys = hotkeys::default_bindings();
+                    self.v.hotkey_errors =
+                        hotkeys::apply(self.extra.global_hotkeys_enabled, &self.extra.global_hotkeys);
+                    self.save();
+                    ui.ctx.toast(Some(Icon::Check), i18n::tr("Hotkeys reset"));
+                }
+            });
+            for err in &self.v.hotkey_errors {
+                para(ui, err);
+            }
+        }
+        heading(ui, i18n::tr("Listen Together"));
+        let room_mode = self.room.mode();
+        let nb = self.setting(ui, i18n::tr("Display name"));
+        let nr = ui.in_rect("room-name", nb, |ui| {
+            ui.add(
+                TextEdit::new(&mut self.v.room_name_buf)
+                    .hint("Listener")
+                    .width(nb.width()),
+            )
+        });
+        if nr.focused {
+            self.v.editing = true;
+        }
+        let rpb = self.setting(ui, i18n::tr("Room port"));
+        let rpr = ui.in_rect("room-port", rpb, |ui| {
+            ui.add(
+                TextEdit::new(&mut self.v.room_port_buf)
+                    .hint("9998")
+                    .width(rpb.width()),
+            )
+        });
+        if rpr.focused {
+            self.v.editing = true;
+        }
+        if rpr.changed {
+            if let Ok(port) = self.v.room_port_buf.trim().parse::<u16>() {
+                if port >= 1024 {
+                    self.extra.room_port = port;
+                    self.save();
+                }
+            }
+        }
+        if room_mode == listen_together::RoomMode::Idle {
+            let tb = self.setting(ui, i18n::tr("Room link or host:port"));
+            let tr = ui.in_rect("room-target", tb, |ui| {
+                ui.add(
+                    TextEdit::new(&mut self.v.room_target_buf)
+                        .hint("spotirs://join/192.168.1.10:9998/SP-1234")
+                        .width(tb.width()),
+                )
+            });
+            if tr.focused {
+                self.v.editing = true;
+            }
+            let rcb = self.setting(ui, i18n::tr("Room code"));
+            let rcr = ui.in_rect("room-code", rcb, |ui| {
+                ui.add(
+                    TextEdit::new(&mut self.v.room_code_buf)
+                        .hint("SP-1234")
+                        .width(rcb.width()),
+                )
+            });
+            if rcr.focused {
+                self.v.editing = true;
+            }
+            ui.horizontal(|ui| {
+                if action(ui, i18n::tr("Host room"), Icon::Devices, true) {
+                    let display = if self.v.room_name_buf.trim().is_empty() {
+                        "Host"
+                    } else {
+                        self.v.room_name_buf.trim()
+                    };
+                    self.room.host(self.extra.room_port, display);
+                    ui.ctx.toast(
+                        Some(Icon::Check),
+                        &format!("Room {} started", self.room.room_code()),
+                    );
+                }
+                if action(ui, i18n::tr("Join room"), Icon::Link, false) {
+                    let target = self.v.room_target_buf.clone();
+                    let code = self.v.room_code_buf.clone();
+                    let name = self.v.room_name_buf.clone();
+                    if let Err(err) = self.room.join(&target, &code, &name) {
+                        ui.ctx.toast(Some(Icon::Warning), err);
+                    }
+                }
+            });
+        } else {
+            let status = self.room.status();
+            let invite = self.room.invite_link();
+            let peers = self.room.peers();
+            para(
+                ui,
+                &format!(
+                    "{status}  ·  {} ({})",
+                    i18n::tr("Peers"),
+                    peers.join(", ")
+                ),
+            );
+            ui.horizontal(|ui| {
+                if action(ui, i18n::tr("Copy invite link"), Icon::Copy, false) {
+                    ui.ctx.copy_text(invite.clone());
+                    ui.ctx.toast(Some(Icon::Check), &invite);
+                }
+                if action(ui, i18n::tr("Leave room"), Icon::Close, false) {
+                    self.room.leave();
+                    ui.ctx.toast(Some(Icon::Check), i18n::tr("Left room"));
+                }
+            });
+            let chat_lines = self.room.chat();
+            let start = chat_lines.len().saturating_sub(6);
+            for line in &chat_lines[start..] {
+                para(ui, &format!("{}: {}", line.sender, line.text));
+            }
+            let cb = self.setting(ui, i18n::tr("Chat message"));
+            let cr = ui.in_rect("room-chat", cb, |ui| {
+                ui.add(
+                    TextEdit::new(&mut self.v.room_chat_buf)
+                        .hint(i18n::tr("Say something..."))
+                        .width(cb.width()),
+                )
+            });
+            if cr.focused {
+                self.v.editing = true;
+            }
+            if action(ui, i18n::tr("Send"), Icon::Play, false) {
+                let text = std::mem::take(&mut self.v.room_chat_buf);
+                self.room.send_chat(&text);
+            }
+        }
         heading(ui, i18n::tr("Concerts & Events"));
         let cb = self.setting(ui, i18n::tr("Your city"));
         let cr = ui.in_rect("concert-city", cb, |ui| {

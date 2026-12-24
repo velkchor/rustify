@@ -76,12 +76,32 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <h3>Listen Together &amp; Live Room Chat</h3>
+      Host or join serverless WebSocket listening rooms (<code>spotirs://join/...</code> or room code) with drift-tolerant synchronized playback and built-in live chat — no external server required.
+    </td>
+    <td width="50%" valign="top">
+      <h3>System Tray, Global Hotkeys &amp; Taskbar Controls</h3>
+      Minimize to tray with full playback/volume/like menu actions, customize system-wide hotkeys with conflict detection, and control music straight from the <strong>Windows Taskbar Thumbnail Toolbar</strong>.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Crossfade, Gapless, AutoEQ &amp; Sleep Timer</h3>
+      Equal-power crossfade (0–12s), gapless album transitions, EBU R128 loudness normalization, headphone AutoEQ profiles, ID3/FLAC tag editor, and fade-out/close/sleep timer actions.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Personalized Spotirs AI &amp; Profile Sync</h3>
+      Zero-bloat local assistant with persistent memory of your playlists, folders, and commands, plus single-file <code>.spotirs-profile</code> backup/restore and Twitch/Kick <code>!sr</code> song request bot.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <h3>Offline Mode &amp; Zero-Glitch Auto-Updater</h3>
       Download tracks and full playlists permanently for zero-network playback with offline session fallback, plus SHA-256 verified in-app updates from GitHub Releases.
     </td>
     <td width="50%" valign="top">
       <h3>Native Ecosystem Integrations</h3>
-      Discord Rich Presence, system media keys (SMTC / MPRIS2), synced lyrics, Podcasts hub, Spotify DJ, local audio files, and Spotify Connect (beta).
+      Discord Rich Presence, Private Session timer, Energy Curve sorter, Concerts finder, Lyric Card PNG export, system media keys (SMTC / MPRIS2), synced lyrics, Podcasts hub, and Spotify Connect (beta).
     </td>
   </tr>
 </table>
@@ -198,7 +218,7 @@ See [LINUX.md](LINUX.md) for runtime dependencies and local build steps.
 
 ## Package Managers
 
-Verified manifests with `v0.2.0` SHA-256 hashes are included in [`packaging/`](packaging/):
+Verified manifests with up-to-date SHA-256 hashes are included in [`packaging/`](packaging/):
 
 <table>
   <tr>
@@ -234,6 +254,9 @@ Verified manifests with `v0.2.0` SHA-256 hashes are included in [`packaging/`](p
 | **Multi-Account &amp; Offline** | Instant multi-account switcher + permanent offline cache | Single active session, restricted cache |
 | **Lyrics &amp; OBS Streaming** | Dual-language translated lyrics + romanization + built-in `localhost:9999/overlay` | Single-language lyrics, no OBS server |
 | **Localization** | 81 world languages with OS + Spotify market auto-sync &amp; live filter | Limited language set |
+| **Social &amp; Remote** | Serverless **Listen Together** WebSocket rooms + live chat + Twitch/Kick `!sr` bot | External Jam / no built-in chat |
+| **Desktop Ergonomics** | System tray menu, customizable global hotkeys &amp; Windows Taskbar Thumbnail Toolbar | Limited tray / fixed keys |
+| **Audio Engine Extras** | 0–12s equal-power crossfade, gapless, EBU R128 loudness, AutoEQ headphone profiles | Basic crossfade only |
 | **Updates &amp; Security** | SHA-256 verified in-app updater + `SHA256SUMS.txt` on every release | Heavy background updater |
 
 ---
@@ -250,7 +273,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Spotirs-0.3.0-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Spotirs-0.7.0-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 ## Keyboard Shortcuts & Building from Source

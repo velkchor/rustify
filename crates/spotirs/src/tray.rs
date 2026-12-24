@@ -5,10 +5,22 @@ pub enum Command {
     Toggle,
     Next,
     Previous,
+    VolumeUp,
+    VolumeDown,
+    ToggleMute,
+    ToggleLike,
 }
 
 pub fn next() -> Option<Command> {
     imp::next()
+}
+
+pub fn toggle_visibility() {
+    imp::toggle_visibility()
+}
+
+pub fn hide_to_tray() {
+    imp::hide_to_tray()
 }
 
 pub fn status(tip: &str, playing: bool) {
@@ -53,6 +65,8 @@ mod imp {
     pub fn next() -> Option<Command> {
         None
     }
+    pub fn toggle_visibility() {}
+    pub fn hide_to_tray() {}
     pub fn status(_tip: &str, _playing: bool) {}
     pub fn enabled() -> bool {
         false
@@ -85,11 +99,12 @@ mod imp {
                 },
                 WindowsAndMessaging::{
                     AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, IsIconic,
-                    LoadIconW, PostMessageW, RegisterWindowMessageW,
+                    IsWindowVisible, LoadIconW, PostMessageW, RegisterWindowMessageW,
                     SendMessageW, SetForegroundWindow, ShowWindow, TrackPopupMenu, HICON,
-                    ICON_SMALL, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, SW_RESTORE, SW_SHOW,
-                    TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_CLOSE, WM_GETICON,
-                    WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_NCDESTROY, WM_NULL, WM_RBUTTONUP,
+                    ICON_SMALL, IDI_APPLICATION, MF_DISABLED, MF_GRAYED, MF_SEPARATOR, MF_STRING,
+                    SW_HIDE, SW_RESTORE, SW_SHOW, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+                    WM_CLOSE, WM_GETICON, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_NCDESTROY, WM_NULL,
+                    WM_RBUTTONUP,
                 },
             },
         },
@@ -166,12 +181,56 @@ mod imp {
         let _ = unsafe { AppendMenuW(menu, MF_STRING, id, PCWSTR(text.as_ptr())) };
     }
 
+    fn menu_header(menu: windows::Win32::UI::WindowsAndMessaging::HMENU, label: &str) {
+        let text = wide(label);
+        let _ = unsafe {
+            AppendMenuW(
+                menu,
+                MF_STRING | MF_GRAYED | MF_DISABLED,
+                0,
+                PCWSTR(text.as_ptr()),
+            )
+        };
+    }
+
+    pub fn hide_to_tray() {
+        let raw = HWND_RAW.load(Ordering::Relaxed);
+        if raw != 0 {
+            unsafe {
+                let _ = ShowWindow(hwnd(raw), SW_HIDE);
+            }
+        }
+    }
+
+    pub fn toggle_visibility() {
+        let raw = HWND_RAW.load(Ordering::Relaxed);
+        if raw == 0 {
+            return;
+        }
+        let w = hwnd(raw);
+        let visible = unsafe { IsWindowVisible(w).as_bool() && !IsIconic(w).as_bool() };
+        if visible {
+            unsafe {
+                let _ = ShowWindow(w, SW_HIDE);
+            }
+        } else {
+            show_window(raw);
+        }
+    }
+
     fn popup(raw: isize) {
         let w = hwnd(raw);
         let Ok(menu) = (unsafe { CreatePopupMenu() }) else {
             return;
         };
+        let now_tip = TIP.lock().map(|s| s.clone()).unwrap_or_default();
+        if !now_tip.is_empty() && now_tip != "Spotirs" {
+            let short: String = now_tip.strip_prefix("Spotirs — ").unwrap_or(&now_tip).chars().take(54).collect();
+            menu_header(menu, &short);
+            menu_separator(menu);
+        }
         menu_item(menu, 1, crate::i18n::tr("Show Spotirs"));
+        menu_item(menu, 9, crate::i18n::tr("Minimize to tray"));
         menu_separator(menu);
         menu_item(
             menu,
@@ -184,6 +243,11 @@ mod imp {
         );
         menu_item(menu, 3, crate::i18n::tr("Forward"));
         menu_item(menu, 4, crate::i18n::tr("Back"));
+        menu_separator(menu);
+        menu_item(menu, 6, crate::i18n::tr("Volume up"));
+        menu_item(menu, 7, crate::i18n::tr("Volume down"));
+        menu_item(menu, 8, crate::i18n::tr("Mute / Unmute"));
+        menu_item(menu, 10, crate::i18n::tr("Like / Unlike track"));
         menu_separator(menu);
         menu_item(menu, 5, crate::i18n::tr("Quit Spotirs"));
         let mut point = POINT::default();
@@ -210,6 +274,11 @@ mod imp {
             3 => push(Command::Next),
             4 => push(Command::Previous),
             5 => quit(raw),
+            6 => push(Command::VolumeUp),
+            7 => push(Command::VolumeDown),
+            8 => push(Command::ToggleMute),
+            9 => hide_to_tray(),
+            10 => push(Command::ToggleLike),
             _ => {}
         }
     }

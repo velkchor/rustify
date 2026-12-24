@@ -7,9 +7,12 @@ mod cover_upscale;
 mod credits;
 mod dj;
 mod equalizer;
+mod hotkeys;
 mod i18n;
 mod i18n_world;
 mod instance;
+mod library;
+mod listen_together;
 mod local_ai;
 mod lyric_card;
 mod media;
@@ -17,12 +20,12 @@ mod model;
 mod profile_sync;
 mod stage;
 mod tag_editor;
+mod taskbar;
 mod taste_match;
 mod theme;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 mod changes;
-mod library;
 mod lyrics_translate;
 mod menus;
 mod native;
@@ -88,13 +91,50 @@ fn signed_out() -> PathBuf {
     user_data::data_dir().join("signed-out")
 }
 impl Spotirs {
-    fn pump_tray(&mut self) {
+    fn pump_tray(&mut self, mut ctx: Option<&mut Context>) {
         while let Some(command) = tray::next() {
             let Some(d) = self.desk.as_mut() else { continue };
             match command {
                 tray::Command::Toggle => d.toggle(),
                 tray::Command::Next => d.skip(1),
                 tray::Command::Previous => d.skip(-1),
+                tray::Command::VolumeUp => d.nudge_volume(0.08),
+                tray::Command::VolumeDown => d.nudge_volume(-0.08),
+                tray::Command::ToggleMute => d.toggle_mute(),
+                tray::Command::ToggleLike => {
+                    if let Some(c) = ctx.as_deref_mut() {
+                        d.toggle_current_like(c);
+                    }
+                }
+            }
+        }
+        while let Some(cmd) = taskbar::next() {
+            let Some(d) = self.desk.as_mut() else { continue };
+            match cmd {
+                taskbar::ThumbCommand::Previous => d.skip(-1),
+                taskbar::ThumbCommand::Toggle => d.toggle(),
+                taskbar::ThumbCommand::Next => d.skip(1),
+            }
+        }
+        while let Some(action) = hotkeys::next() {
+            if action == hotkeys::HotkeyAction::ShowHide {
+                tray::toggle_visibility();
+                continue;
+            }
+            let Some(d) = self.desk.as_mut() else { continue };
+            match action {
+                hotkeys::HotkeyAction::TogglePlay => d.toggle(),
+                hotkeys::HotkeyAction::NextTrack => d.skip(1),
+                hotkeys::HotkeyAction::PrevTrack => d.skip(-1),
+                hotkeys::HotkeyAction::VolumeUp => d.nudge_volume(0.08),
+                hotkeys::HotkeyAction::VolumeDown => d.nudge_volume(-0.08),
+                hotkeys::HotkeyAction::ToggleMute => d.toggle_mute(),
+                hotkeys::HotkeyAction::ToggleLike => {
+                    if let Some(c) = ctx.as_deref_mut() {
+                        d.toggle_current_like(c);
+                    }
+                }
+                hotkeys::HotkeyAction::ShowHide => {}
             }
         }
     }
@@ -103,12 +143,15 @@ impl Spotirs {
             d.save();
             d.stats.save();
             d.obs.stop();
+            d.room.leave();
             d.connect.close();
             d.player.stop();
             if let Some(r) = &d.presence {
                 r.clear()
             }
         }
+        hotkeys::shutdown();
+        taskbar::shutdown();
         tray::shutdown();
     }
     fn connect(&mut self, device: bool) {
@@ -325,7 +368,7 @@ impl App for Spotirs {
         Some(Duration::from_millis(400))
     }
     fn minimized_update(&mut self) {
-        self.pump_tray();
+        self.pump_tray(None);
         if let Some(d) = &mut self.desk {
             let a = d.player.snapshot();
             if let Some(media) = &mut d.media {
@@ -337,6 +380,7 @@ impl App for Spotirs {
             d.sleep_poll(None);
             d.sync_discord();
             d.sync_obs();
+            d.sync_room(None);
             d.sync_tray();
         }
     }
@@ -357,6 +401,11 @@ impl App for Spotirs {
     fn host_window(&mut self, w: Arc<Window>) {
         chrome::native_frame(&w, true);
         tray::init(&w);
+        hotkeys::init(&w);
+        taskbar::init(&w);
+        if let Some(d) = self.desk.as_mut() {
+            d.v.hotkey_errors = hotkeys::apply(d.extra.global_hotkeys_enabled, &d.extra.global_hotkeys);
+        }
         self.window = Some(w)
     }
 
@@ -377,7 +426,7 @@ impl App for Spotirs {
         }
     }
     fn update(&mut self, ctx: &mut Context, _info: &FrameInfo) {
-        self.pump_tray();
+        self.pump_tray(Some(ctx));
         while let Ok(event) = self.rx.try_recv() {
             match event {
                 Auth::Ready(s) => {
@@ -454,7 +503,12 @@ impl App for Spotirs {
         }
     }
     fn close_requested(&mut self, ctx: &mut Context) -> bool {
-        if tray::enabled() && !tray::exiting() {
+        let hide = self
+            .desk
+            .as_ref()
+            .map(|d| d.extra.close_to_tray)
+            .unwrap_or(true);
+        if hide && tray::enabled() && !tray::exiting() {
             ctx.hide_window();
             return false;
         }
@@ -532,5 +586,6 @@ struct Desk {
     news: Option<updater::News>,
     stats: stats::StatsTracker,
     obs: obs_overlay::ObsServer,
+    room: listen_together::ListenTogether,
     v: View,
 }
