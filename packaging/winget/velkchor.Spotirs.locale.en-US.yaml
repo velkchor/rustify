@@ -13,10 +13,12 @@ LicenseUrl: https://github.com/velkchor/spotirs/blob/main/LICENSE
 ShortDescription: Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, Last.fm/ListenBrainz scrobbling, Pro EQ, and playlist tools.
 Description: >-
   Spotirs is an independent, zero-Electron Spotify desktop client written in Rust with a custom
-  Ogg Vorbis/FLAC audio engine, 60 FPS wgpu Liquid Glass GPU UI, 30 Aeri themes, Instant Wrapped
-  local listening statistics, Last.fm & ListenBrainz scrobbling, playlist deduplicator and
-  JSON/M3U8/CSV backup/restore, 12-band Pro Equalizer, multi-account switcher, dual-language
-  lyrics translation, OBS overlay (localhost:9999), offline downloads, and 81 world languages.
+  Ogg Vorbis/FLAC audio engine, wgpu Liquid Glass GPU UI (30 / 60 / 144 / Unlimited FPS + Auto Game Mode),
+  30 Aeri themes, Listen Together WebSocket rooms with live chat, customizable global hotkeys, Windows
+  Taskbar Thumbnail Toolbar, Instant Wrapped local listening statistics, Last.fm & ListenBrainz scrobbling,
+  playlist deduplicator and JSON/M3U8/CSV backup/restore, 12-band Pro Equalizer with AutoEQ, crossfade/gapless,
+  multi-account switcher, dual-language lyrics translation, OBS overlay (localhost:9999), offline downloads,
+  and 81 world languages.
 Moniker: spotirs
 Tags:
   - spotify

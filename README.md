@@ -47,7 +47,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3>30 Aeri Themes &amp; Live Customization</h3>
-      Includes all 30 Aeri themes (<code>Aeri</code>, <code>Classic</code>, <code>Apple Music</code>, <code>Burn</code>, <code>Glassy Blur</code>, <code>Lucid</code>, <code>Material 3</code>, <code>Spinning Record</code>, <code>Spotlight</code>, <code>YouTube TV</code>, and 20 more) with miniature live preview cards, HSV accent picker, custom backgrounds, blur/opacity sliders, corner radius, font scale, sidebar side, and macOS / Windows 11 window controls.
+      Includes all 30 Aeri themes (<code>Aeri</code>, <code>Classic</code>, <code>Apple Music</code>, <code>Burn</code>, <code>Glassy Blur</code>, <code>Lucid</code>, <code>Material 3</code>, <code>Spinning Record</code>, <code>Spotlight</code>, <code>YouTube TV</code>, and 20 more) with miniature live preview cards, HSV accent picker, custom backgrounds, blur/opacity sliders, corner radius, font scale, sidebar side, and selectable traffic-light or Windows 11 window buttons.
     </td>
     <td width="50%" valign="top">
       <h3>Instant Wrapped &amp; Real-Time Scrobbling</h3>
@@ -71,7 +71,7 @@
     </td>
     <td width="50%" valign="top">
       <h3>Dual-Language Lyrics &amp; OBS Overlay (<code>:9999</code>)</h3>
-      Translate synced lyrics line-by-line with automatic romanization (Romaji / Pinyin / Cyrillic) and disk caching. Built-in transparent 60 FPS OBS Browser Source at <code>http://localhost:9999/overlay</code> (Glass, Minimal, Vinyl, Pill) + <code>/api/now-playing</code> JSON.
+      Translate synced lyrics line-by-line with automatic romanization (Romaji / Pinyin / Cyrillic) and disk caching. Built-in transparent OBS Browser Source at <code>http://localhost:9999/overlay</code> (Glass, Minimal, Vinyl, Pill) + <code>/api/now-playing</code> JSON.
     </td>
   </tr>
   <tr>
@@ -245,7 +245,7 @@ Verified manifests with up-to-date SHA-256 hashes are included in [`packaging/`]
 
 | Capability | Spotirs (Native Rust) | Official Spotify Client |
 | :--- | :--- | :--- |
-| **Runtime & GPU** | Native Rust + `wgpu` 60 FPS GPU UI | Electron / Chromium wrapper |
+| **Runtime & GPU** | Native Rust + `wgpu` GPU UI (30 / 60 / 144 / **Unlimited** FPS + Auto Game Mode Eco 30 FPS) | Electron / Chromium wrapper |
 | **Themes & Layout** | 30 Aeri themes + full surface, blur, glow, radius, font, sidebar & bar controls | Fixed dark theme |
 | **Listening Stats** | Instant Wrapped (Daily / Weekly / Monthly / Yearly / All-time) | Annual Wrapped only |
 | **Scrobbling** | Built-in Last.fm & ListenBrainz (Now Playing + Scrobble) | External tools required |

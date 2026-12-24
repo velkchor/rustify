@@ -8,13 +8,15 @@
   <description>
     <p>
       Spotirs is a lightweight, zero-Electron Spotify desktop client written in Rust with a custom
-      Ogg Vorbis/FLAC audio engine and a 60 FPS wgpu Liquid Glass GPU interface.
+      Ogg Vorbis/FLAC audio engine and a wgpu Liquid Glass GPU interface (30 / 60 / 144 / Unlimited FPS).
     </p>
     <ul>
       <li>30 deeply customized Aeri themes plus full UI appearance controls</li>
+      <li>Listen Together WebSocket rooms with synchronized playback and live chat</li>
+      <li>System tray menu, customizable global hotkeys, and Windows Taskbar Thumbnail Toolbar</li>
       <li>Instant Wrapped local listening statistics with Last.fm and ListenBrainz scrobbling</li>
       <li>Playlist Deduplicator and local JSON / M3U8 / CSV backup and restore</li>
-      <li>12-band Pro Equalizer with live spectrum analyzer and 7 DSP effects</li>
+      <li>12-band Pro Equalizer, AutoEQ, crossfade/gapless, EBU R128 loudness, and 7 DSP effects</li>
       <li>Multi-account switcher, dual-language lyrics translation, and OBS stream overlay (localhost:9999)</li>
       <li>Offline track and playlist downloads plus 81 world languages with auto-detection</li>
     </ul>
