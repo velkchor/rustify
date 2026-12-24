@@ -1,10 +1,12 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod app_icon;
 mod artist_modal;
 mod audio_enhance;
 mod chrome;
 mod connect;
 mod cover_upscale;
 mod credits;
+mod diagnostics;
 mod dj;
 mod equalizer;
 mod hotkeys;
@@ -16,13 +18,17 @@ mod listen_together;
 mod local_ai;
 mod lyric_card;
 mod media;
+mod metadata_fetch;
 mod model;
+mod playlist_import;
 mod profile_sync;
+mod smart_lights;
 mod stage;
 mod tag_editor;
 mod taskbar;
 mod taste_match;
 mod theme;
+mod track_notes;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 mod changes;
@@ -86,6 +92,7 @@ struct Spotirs {
     glow: Option<ImageId>,
     login_since: Option<f64>,
     saved_accounts: Vec<login::SavedAccount>,
+    last_icon: u8,
 }
 fn signed_out() -> PathBuf {
     user_data::data_dir().join("signed-out")
@@ -403,6 +410,14 @@ impl App for Spotirs {
         tray::init(&w);
         hotkeys::init(&w);
         taskbar::init(&w);
+        let saved_icon = self
+            .desk
+            .as_ref()
+            .map(|d| d.extra.app_icon)
+            .unwrap_or_else(app_icon::load_saved_index);
+        if saved_icon != 0 {
+            app_icon::apply_runtime(Some(&w), saved_icon);
+        }
         if let Some(d) = self.desk.as_mut() {
             d.v.hotkey_errors = hotkeys::apply(d.extra.global_hotkeys_enabled, &d.extra.global_hotkeys);
         }
@@ -453,6 +468,10 @@ impl App for Spotirs {
                 .and_then(|t| t.color.or_else(|| d.art.color(&t.art)));
             theme::sync(&d.extra, &d.v.market, cover_color, ctx);
             d.tick(ctx);
+            if d.extra.app_icon != self.last_icon {
+                self.last_icon = d.extra.app_icon;
+                app_icon::apply_runtime(self.window.as_deref(), self.last_icon);
+            }
             d.shell(ctx, self.glow.unwrap());
             d.windows(self.window.as_deref());
             if let Some(target_id) = d.v.switch_account.take() {
@@ -543,11 +562,12 @@ fn main() -> Result<(), String> {
         glow: None,
         login_since: None,
         saved_accounts: Vec::new(),
+        last_icon: app_icon::load_saved_index(),
     };
     let result = run(
         Options {
             title: "Spotirs".into(),
-            icon: Some(chrome::app_icon()),
+            icon: Some(app_icon::startup_window_icon(app_icon::load_saved_index())),
             size: (1340., 844.),
             min_size: (760., 540.),
             ..Default::default()

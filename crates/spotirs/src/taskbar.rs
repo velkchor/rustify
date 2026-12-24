@@ -16,6 +16,10 @@ pub fn update(playing: bool) {
     imp::update(playing);
 }
 
+pub fn set_progress(position_ms: u64, duration_ms: u64, playing: bool, paused: bool) {
+    imp::set_progress(position_ms, duration_ms, playing, paused);
+}
+
 pub fn next() -> Option<ThumbCommand> {
     imp::next()
 }
@@ -30,6 +34,27 @@ mod imp {
 
     pub fn init(_window: &rust_glass::winit::window::Window) {}
     pub fn update(_playing: bool) {}
+    pub fn set_progress(_position_ms: u64, _duration_ms: u64, _playing: bool, _paused: bool) {}
+    pub fn set_progress(position_ms: u64, duration_ms: u64, playing: bool, paused: bool) {
+        let raw = HWND_RAW.load(Ordering::Relaxed);
+        if raw == 0 {
+            return;
+        }
+        let Some(tbl) = taskbar_list() else {
+            return;
+        };
+        let w = hwnd(raw);
+        unsafe {
+            if duration_ms == 0 || (!playing && !paused) {
+                let _ = tbl.SetProgressState(w, TBPF_NOPROGRESS);
+            } else {
+                let state = if paused { TBPF_PAUSED } else { TBPF_NORMAL };
+                let _ = tbl.SetProgressState(w, state);
+                let _ = tbl.SetProgressValue(w, position_ms.min(duration_ms), duration_ms);
+            }
+        }
+    }
+
     pub fn next() -> Option<ThumbCommand> {
         None
     }
@@ -55,7 +80,8 @@ mod imp {
     };
     use windows::Win32::UI::Shell::{
         DefSubclassProc, ITaskbarList3, RemoveWindowSubclass, SetWindowSubclass, TaskbarList,
-        THBF_ENABLED, THBN_CLICKED, THB_FLAGS, THB_ICON, THB_TOOLTIP, THUMBBUTTON,
+        TBPF_NOPROGRESS, TBPF_NORMAL, TBPF_PAUSED, THBF_ENABLED, THBN_CLICKED, THB_FLAGS,
+        THB_ICON, THB_TOOLTIP, THUMBBUTTON,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateIconIndirect, DestroyIcon, RegisterWindowMessageW, HICON, ICONINFO, WM_COMMAND,
@@ -325,6 +351,26 @@ mod imp {
         let buttons = build_buttons(playing);
         unsafe {
             let _ = tbl.ThumbBarUpdateButtons(hwnd(raw), &buttons);
+        }
+    }
+
+    pub fn set_progress(position_ms: u64, duration_ms: u64, playing: bool, paused: bool) {
+        let raw = HWND_RAW.load(Ordering::Relaxed);
+        if raw == 0 {
+            return;
+        }
+        let Some(tbl) = taskbar_list() else {
+            return;
+        };
+        let w = hwnd(raw);
+        unsafe {
+            if duration_ms == 0 || (!playing && !paused) {
+                let _ = tbl.SetProgressState(w, TBPF_NOPROGRESS);
+            } else {
+                let state = if paused { TBPF_PAUSED } else { TBPF_NORMAL };
+                let _ = tbl.SetProgressState(w, state);
+                let _ = tbl.SetProgressValue(w, position_ms.min(duration_ms), duration_ms);
+            }
         }
     }
 

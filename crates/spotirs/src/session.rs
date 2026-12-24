@@ -215,6 +215,7 @@ impl Desk {
                 saved_accounts,
                 obs_port_buf,
                 room_port_buf,
+                track_notes: crate::track_notes::TrackNotesStore::load(),
                 ai_memory: local_ai::AiMemory::load(),
                 ..View::default()
             },
@@ -1175,6 +1176,12 @@ impl Desk {
         let Some(p) = &self.presence else { return };
         let a = &self.audio;
         if let Some(t) = a.now_playing.as_ref().filter(|_| a.playing || a.paused) {
+            if a.paused && !self.extra.discord_show_paused {
+                if self.v.last_presence.take().is_some() {
+                    p.clear();
+                }
+                return;
+            }
             let stamp = if a.paused {
                 a.position_ms as i64
             } else {
@@ -1190,8 +1197,12 @@ impl Desk {
                 return;
             }
             self.v.last_presence = Some((t.uri.clone(), a.paused, stamp));
-            let duration = if a.duration_ms > 0 { a.duration_ms } else { t.duration_ms };
-            let activity = discord::DiscordActivity::for_track(t, a.position_ms, duration, a.paused);
+            let activity = if self.extra.discord_hide_details {
+                discord::DiscordActivity::now("Spotify", "Listening on Spotirs")
+            } else {
+                let duration = if a.duration_ms > 0 { a.duration_ms } else { t.duration_ms };
+                discord::DiscordActivity::for_track(t, a.position_ms, duration, a.paused)
+            };
             if a.paused {
                 p.set_paused(activity)
             } else {
@@ -1317,6 +1328,7 @@ impl Desk {
         let is_playing = a.is_playing();
         tray::status(&tip, is_playing);
         taskbar::update(is_playing);
+        taskbar::set_progress(a.position_ms, a.duration_ms, a.playing, a.paused);
     }
     pub fn active_lyrics_lang(&self) -> String {
         let pref = self.extra.lyrics_target_lang.trim();
@@ -1331,7 +1343,30 @@ impl Desk {
             return;
         }
         self.obs.sync_config(self.extra.obs_enabled, self.extra.obs_port);
+        self.obs.set_song_template(&self.extra.obs_song_template);
         self.obs.sync_sr(self.extra.sr_enabled, &self.extra.sr_blacklist);
+        while let Some(cmd) = self.obs.drain_control() {
+            match cmd.as_str() {
+                "play" => self.player.send(PlayerCommand::SetPaused(false)),
+                "pause" => self.player.send(PlayerCommand::SetPaused(true)),
+                "toggle" => self.toggle(),
+                "next" => self.skip(1),
+                "prev" => self.skip(-1),
+                "vol_up" => self.nudge_volume(0.08),
+                "vol_down" => self.nudge_volume(-0.08),
+                "mute" => self.toggle_mute(),
+                _ => {}
+            }
+        }
+        if self.extra.smart_light_enabled {
+            let hex = theme::color_to_u32(theme::accent());
+            let playing = self.audio.is_playing();
+            if hex != self.v.last_light_hex || playing != self.v.last_light_playing {
+                self.v.last_light_hex = hex;
+                self.v.last_light_playing = playing;
+                smart_lights::push_color_async(self.extra.smart_light_url.clone(), hex, playing);
+            }
+        }
         if self.extra.sr_enabled {
             while let Some(req) = self.obs.drain_song_request() {
                 let q = req.query.trim().to_string();
@@ -1897,10 +1932,22 @@ impl Desk {
         self.resolve(ctx);
         if self.local.error_serial != self.v.error_serial {
             self.v.error_serial = self.local.error_serial;
-            ctx.toast(
-                Some(Icon::Warning),
-                friendly(self.local.error.as_deref().unwrap_or_default()),
-            );
+            let err_msg = self.local.error.as_deref().unwrap_or_default();
+            if err_msg.to_ascii_lowercase().contains("output")
+                && !self.v.audio_hotswap_tried
+            {
+                self.v.audio_hotswap_tried = true;
+                self.extra.output = None;
+                self.player.send(PlayerCommand::SetOutput(None));
+                self.player.send(PlayerCommand::SetPaused(false));
+                ctx.toast(
+                    Some(Icon::Devices),
+                    i18n::tr("Audio device changed — switched to default output"),
+                );
+            } else {
+                self.v.audio_hotswap_tried = false;
+                ctx.toast(Some(Icon::Warning), friendly(err_msg));
+            }
         }
         if self.local.finished_serial != self.v.finished {
             self.v.finished = self.local.finished_serial;

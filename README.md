@@ -46,8 +46,8 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>30 Aeri Themes &amp; Live Customization</h3>
-      Includes all 30 Aeri themes (<code>Aeri</code>, <code>Classic</code>, <code>Apple Music</code>, <code>Burn</code>, <code>Glassy Blur</code>, <code>Lucid</code>, <code>Material 3</code>, <code>Spinning Record</code>, <code>Spotlight</code>, <code>YouTube TV</code>, and 20 more) with miniature live preview cards, HSV accent picker, custom backgrounds, blur/opacity sliders, corner radius, font scale, sidebar side, and selectable traffic-light or Windows 11 window buttons.
+      <h3>36 Original Themes &amp; Persistent App Icons</h3>
+      Includes 36 distinct Spotirs themes (<code>Velvet Haze</code>, <code>Slate Cobalt</code>, <code>Noir Vinyl</code>, <code>Sunset Horizon</code>, <code>Ultraviolet</code>, <code>Seafoam Deck</code>, and 30 more) with miniature live preview cards, HSV accent picker, custom backgrounds, plus a 10-icon <strong>App Icon Switcher</strong> that persists across updates.
     </td>
     <td width="50%" valign="top">
       <h3>Instant Wrapped &amp; Real-Time Scrobbling</h3>
@@ -101,7 +101,7 @@
     </td>
     <td width="50%" valign="top">
       <h3>Native Ecosystem Integrations</h3>
-      Discord Rich Presence, Private Session timer, Energy Curve sorter, Concerts finder, Lyric Card PNG export, system media keys (SMTC / MPRIS2), synced lyrics, Podcasts hub, and Spotify Connect (beta).
+      Discord Rich Presence (with live preview, Show-when-paused, Hide-details), Windows Taskbar Progress Bar &amp; Thumbnail Toolbar, audio hot-swap recovery, Track Notes/Tags/1–5★ ratings, M3U/PLS/XSPF/YTM/Apple import, MusicBrainz auto-fill, Stream Deck / Waybar API, WLED/Home Assistant RGB sync, shell completions, and anonymized debug bundle export.
     </td>
   </tr>
 </table>
@@ -273,7 +273,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Spotirs-0.7.0-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Spotirs-0.8.0-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 ## Keyboard Shortcuts & Building from Source

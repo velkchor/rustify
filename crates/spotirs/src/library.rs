@@ -1476,8 +1476,83 @@ impl Desk {
         ) {
             self.extra.offset = 0
         }
-        heading(ui, "Discord Rich Presence");
-        if self.setting_switch(ui, i18n::tr("Share listening activity"), self.extra.discord) {
+        heading(ui, i18n::tr("App Icon"));
+        para(ui, "Changes the icon on the window, taskbar, and system tray. Your choice is preserved across updates.");
+        if self.v.icon_previews.len() != app_icon::APP_ICONS.len() {
+            self.v.icon_previews.clear();
+            for choice in app_icon::APP_ICONS {
+                let (w, h, rgba) = app_icon::render_rgba(choice.index, 64);
+                self.v.icon_previews.push(ui.ctx.add_image(w, h, rgba));
+            }
+        }
+        let icon_cols = 5usize;
+        let icon_gap = 10.;
+        for row_idx in 0..app_icon::APP_ICONS.len().div_ceil(icon_cols) {
+            let r = row(ui, 82.);
+            let cw = (r.width() + icon_gap) / icon_cols as f32 - icon_gap;
+            for col in 0..icon_cols {
+                let idx = row_idx * icon_cols + col;
+                if idx >= app_icon::APP_ICONS.len() {
+                    break;
+                }
+                let choice = app_icon::APP_ICONS[idx];
+                let b = sub(r, col as f32 * (cw + icon_gap), 2., cw, 76.);
+                let on = self.extra.app_icon == choice.index;
+                let (res, h) = hit(ui, ("app-icon", choice.id), b, choice.label);
+                let mut p = ui.painter();
+                p.fill(b, 14., Color::white(if on { 0.14 } else { 0.05 + h * 0.05 }));
+                p.stroke(
+                    b,
+                    14.,
+                    if on { 2.0 } else { 1.0 },
+                    if on { Color::hex(0xfaf9ff) } else { Color::white(0.12) },
+                );
+                drop(p);
+                if let Some(&img_id) = self.v.icon_previews.get(idx) {
+                    let ib = Rect::from_center_size(vec2(b.center().x, b.min.y + 30.), vec2(40., 40.));
+                    ui.painter().image(
+                        ib,
+                        Corner::Radius(10.),
+                        img_id,
+                        Rect::from_min_size(vec2(0., 0.), vec2(1., 1.)),
+                        Color::WHITE,
+                    );
+                }
+                text(
+                    ui,
+                    sub(b, 4., 54., b.width() - 8., 18.),
+                    choice.label,
+                    12.0,
+                    if on { Weight::Bold } else { Weight::Medium },
+                    Color::hex(0xfaf9ff),
+                );
+                if res.clicked() {
+                    self.extra.app_icon = choice.index;
+                    self.save();
+                }
+            }
+        }
+        let prev_row = row(ui, 42.);
+        let mut pp = ui.painter();
+        pp.fill(prev_row, 12., Color::white(0.05));
+        pp.stroke(prev_row, 12., 1.0, Color::white(0.10));
+        drop(pp);
+        text(
+            ui,
+            sub(prev_row, 14., 10., 220., 22.),
+            i18n::tr("Taskbar & tray preview"),
+            12.5,
+            Weight::Medium,
+            MUTED,
+        );
+        if let Some(&img_id) = self.v.icon_previews.get(self.extra.app_icon as usize) {
+            let rx = prev_row.min.x + prev_row.width() - 96.;
+            let uv = Rect::from_min_size(vec2(0., 0.), vec2(1., 1.));
+            ui.painter().image(rect(rx, prev_row.min.y + 7., 28., 28.), Corner::Radius(7.), img_id, uv, Color::WHITE);
+            ui.painter().image(rect(rx + 38., prev_row.min.y + 11., 20., 20.), Corner::Radius(5.), img_id, uv, Color::WHITE);
+        }
+        heading(ui, "Discord");
+        if self.setting_switch(ui, "Rich Presence", self.extra.discord) {
             self.extra.discord ^= true;
             if self.extra.discord {
                 self.presence = discord::spawn()
@@ -1487,6 +1562,53 @@ impl Desk {
             self.v.last_presence = None;
             self.save();
         }
+        if self.setting_switch(ui, i18n::tr("Show when paused"), self.extra.discord_show_paused) {
+            self.extra.discord_show_paused ^= true;
+            self.v.last_presence = None;
+            self.save();
+        }
+        if self.setting_switch(ui, i18n::tr("Hide details"), self.extra.discord_hide_details) {
+            self.extra.discord_hide_details ^= true;
+            self.v.last_presence = None;
+            self.save();
+        }
+        // Live Discord Rich Presence Preview card (Profil kartı + Üye listesi)
+        let d_card = row(ui, 134.);
+        let mut dp = ui.painter();
+        dp.fill(d_card, 14., Color::white(0.05));
+        dp.stroke(d_card, 14., 1.0, Color::white(0.10));
+        let half = (d_card.width() - 36.) * 0.56;
+        let left_box = rect(d_card.min.x + 12., d_card.min.y + 12., half, d_card.height() - 24.);
+        let right_box = rect(left_box.min.x + half + 12., d_card.min.y + 12., d_card.width() - half - 36., 58.);
+        dp.fill(left_box, 10., Color::hex(0x18191c));
+        dp.fill(right_box, 10., Color::hex(0x18191c));
+        drop(dp);
+        let np_title = if self.extra.discord_hide_details {
+            "Spotify".to_string()
+        } else {
+            self.audio
+                .now_playing
+                .as_ref()
+                .map(|t| t.title.clone())
+                .unwrap_or_else(|| "Nothing playing".into())
+        };
+        let np_artist = if self.extra.discord_hide_details {
+            "Listening on Spotirs".to_string()
+        } else {
+            self.audio
+                .now_playing
+                .as_ref()
+                .map(|t| t.artist_names.clone())
+                .unwrap_or_default()
+        };
+        text(ui, sub(left_box, 12., 8., left_box.width() - 24., 16.), "Listening to Spotify", 11.0, Weight::Bold, MUTED);
+        text(ui, sub(left_box, 12., 28., left_box.width() - 24., 20.), &ellipsize(&np_title, 28), 13.5, Weight::Bold, Color::hex(0xfaf9ff));
+        text(ui, sub(left_box, 12., 48., left_box.width() - 24., 18.), &ellipsize(&np_artist, 32), 12.0, Weight::Regular, MUTED);
+        let btn_r = sub(left_box, 12., left_box.height() - 34., left_box.width() - 24., 24.);
+        ui.painter().fill(btn_r, 6., Color::white(0.10));
+        text(ui, sub(btn_r, 10., 4., btn_r.width() - 20., 16.), "Listen on Spotify", 11.5, Weight::Semibold, Color::hex(0xfaf9ff));
+        text(ui, sub(right_box, 12., 10., right_box.width() - 24., 18.), "Spotirs User", 13.0, Weight::Bold, Color::hex(0xfaf9ff));
+        text(ui, sub(right_box, 12., 30., right_box.width() - 24., 16.), &ellipsize(&np_title, 22), 11.5, Weight::Medium, Color::hex(0x2ee89b));
         para(
             ui,
             if let Some(p) = &self.presence {
@@ -1864,6 +1986,109 @@ impl Desk {
             if action(ui, i18n::tr("Send"), Icon::Play, false) {
                 let text = std::mem::take(&mut self.v.room_chat_buf);
                 self.room.send_chat(&text);
+            }
+        }
+        heading(ui, i18n::tr("Track Notes & Ratings"));
+        if let Some(cur) = self.audio.now_playing.clone() {
+            if self.v.note_uri_loaded != cur.uri {
+                let meta = self.v.track_notes.get(&cur.uri);
+                self.v.note_uri_loaded = cur.uri.clone();
+                self.v.note_buf = meta.note;
+                self.v.note_tags_buf = meta.tags.join(", ");
+            }
+            let cur_rating = self.v.track_notes.get(&cur.uri).rating;
+            let rb = self.setting(ui, &format!("{} — {}", cur.title, cur_rating));
+            ui.in_rect("track-stars", rb, |ui| {
+                ui.horizontal(|ui| {
+                    for s in 1u8..=5 {
+                        let label = if s <= cur_rating { "★" } else { "☆" };
+                        if action(ui, label, Icon::Star, s <= cur_rating) {
+                            let next = if cur_rating == s { 0 } else { s };
+                            self.v.track_notes.set_rating(&cur.uri, next);
+                            self.v.track_notes.save();
+                        }
+                    }
+                });
+            });
+            let nb = self.setting(ui, i18n::tr("Personal note"));
+            let nr = ui.in_rect("track-note", nb, |ui| {
+                ui.add(TextEdit::new(&mut self.v.note_buf).hint("Memory, mood, timestamp...").width(nb.width()))
+            });
+            if nr.focused { self.v.editing = true; }
+            if nr.changed {
+                self.v.track_notes.set_note(&cur.uri, &self.v.note_buf);
+                self.v.track_notes.save();
+            }
+            let tb = self.setting(ui, i18n::tr("Tags (comma-separated)"));
+            let tr = ui.in_rect("track-tags", tb, |ui| {
+                ui.add(TextEdit::new(&mut self.v.note_tags_buf).hint("chill, workout, 90s").width(tb.width()))
+            });
+            if tr.focused { self.v.editing = true; }
+            if tr.changed {
+                self.v.track_notes.set_tags_csv(&cur.uri, &self.v.note_tags_buf);
+                self.v.track_notes.save();
+            }
+        } else {
+            para(ui, "Play any track to add a 1–5 star rating, personal note, or tags.");
+        }
+        heading(ui, i18n::tr("Playlist Import (M3U / PLS / XSPF / YTM / Apple)"));
+        let ib = self.setting(ui, i18n::tr("Paste playlist content"));
+        let ir = ui.in_rect("playlist-import-buf", ib, |ui| {
+            ui.add(TextEdit::new(&mut self.v.import_text_buf).hint("#EXTINF:... or JSON / TSV").width(ib.width()))
+        });
+        if ir.focused { self.v.editing = true; }
+        ui.horizontal(|ui| {
+            if action(ui, i18n::tr("Parse playlist"), Icon::Plus, false) {
+                let entries = playlist_import::parse_playlist_text("import", &self.v.import_text_buf);
+                self.v.import_status = format!("Parsed {} track entries.", entries.len());
+                ui.ctx.toast(Some(Icon::Check), &self.v.import_status);
+            }
+            if action(ui, i18n::tr("Fetch MusicBrainz metadata"), Icon::Link, false) {
+                if let Some(t) = self.audio.now_playing.clone() {
+                    let artist = t.artist_names.clone();
+                    let title = t.title.clone();
+                    std::thread::spawn(move || {
+                        let _ = metadata_fetch::fetch_metadata(&artist, &title);
+                    });
+                    ui.ctx.toast(Some(Icon::Check), "Querying MusicBrainz / Cover Art Archive...");
+                }
+            }
+        });
+        if !self.v.import_status.is_empty() {
+            para(ui, &self.v.import_status);
+        }
+        heading(ui, i18n::tr("Smart Lights & Integrations"));
+        if self.setting_switch(ui, "WLED / Home Assistant / Hue color sync", self.extra.smart_light_enabled) {
+            self.extra.smart_light_enabled ^= true;
+            self.save();
+        }
+        if self.extra.smart_light_enabled {
+            let lb = self.setting(ui, "Endpoint URL");
+            let lr = ui.in_rect("smart-light-url", lb, |ui| {
+                ui.add(TextEdit::new(&mut self.extra.smart_light_url).hint("http://wled.local/json/state").width(lb.width()))
+            });
+            if lr.focused { self.v.editing = true; }
+            if lr.changed { self.save(); }
+        }
+        para(
+            ui,
+            &format!(
+                "Stream Deck API: http://localhost:{}/api/control?cmd=toggle  ·  Waybar JSON: http://localhost:{}/api/waybar",
+                self.extra.obs_port, self.extra.obs_port
+            ),
+        );
+        if action(ui, i18n::tr("Export anonymized debug bundle"), Icon::Download, false) {
+            let summary = format!(
+                "theme={}\nicon={}\nobs_enabled={}\nroom_mode={:?}\nlang={}\n",
+                self.extra.theme_preset,
+                self.extra.app_icon,
+                self.extra.obs_enabled,
+                self.room.mode(),
+                self.extra.lang
+            );
+            match diagnostics::export_debug_bundle(&summary) {
+                Ok(p) => ui.ctx.toast(Some(Icon::Check), &format!("Saved {}", p.file_name().and_then(|s| s.to_str()).unwrap_or("debug.txt"))),
+                Err(e) => ui.ctx.toast(Some(Icon::Warning), &e),
             }
         }
         heading(ui, i18n::tr("Concerts & Events"));

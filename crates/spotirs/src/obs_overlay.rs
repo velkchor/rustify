@@ -129,6 +129,8 @@ pub struct ObsNowPlaying {
 pub struct ObsServer {
     state: Arc<RwLock<ObsNowPlaying>>,
     sr: Arc<RwLock<SrState>>,
+    controls: Arc<RwLock<VecDeque<String>>>,
+    song_template: Arc<RwLock<String>>,
     status: Arc<RwLock<String>>,
     port: u16,
     enabled: bool,
@@ -140,6 +142,8 @@ impl Default for ObsServer {
         Self {
             state: Arc::new(RwLock::new(ObsNowPlaying::default())),
             sr: Arc::new(RwLock::new(SrState::default())),
+            controls: Arc::new(RwLock::new(VecDeque::new())),
+            song_template: Arc::new(RwLock::new("Now playing: {title} — {artist}".into())),
             status: Arc::new(RwLock::new(String::new())),
             port: DEFAULT_OBS_PORT,
             enabled: false,
@@ -160,11 +164,27 @@ impl ObsServer {
         if enabled {
             let state = self.state.clone();
             let sr = self.sr.clone();
+            let controls = self.controls.clone();
+            let song_template = self.song_template.clone();
             let status = self.status.clone();
             self.task = Some(tokio::spawn(async move {
-                run_server(port, state, sr, status).await;
+                run_server(port, state, sr, controls, song_template, status).await;
             }));
         }
+    }
+
+    pub fn set_song_template(&self, tpl: &str) {
+        if let Ok(mut g) = self.song_template.write() {
+            *g = if tpl.trim().is_empty() {
+                "Now playing: {title} — {artist}".into()
+            } else {
+                tpl.trim().to_string()
+            };
+        }
+    }
+
+    pub fn drain_control(&self) -> Option<String> {
+        self.controls.write().ok()?.pop_front()
     }
 
     pub fn sync_sr(&self, enabled: bool, blacklist_csv: &str) {
@@ -228,6 +248,8 @@ async fn run_server(
     port: u16,
     state: Arc<RwLock<ObsNowPlaying>>,
     sr: Arc<RwLock<SrState>>,
+    controls: Arc<RwLock<VecDeque<String>>>,
+    song_template: Arc<RwLock<String>>,
     status: Arc<RwLock<String>>,
 ) {
     let addr = format!("127.0.0.1:{port}");
@@ -245,13 +267,15 @@ async fn run_server(
             return;
         }
     };
-    serve_listener(listener, state, sr).await;
+    serve_listener(listener, state, sr, controls, song_template).await;
 }
 
 async fn serve_listener(
     listener: TcpListener,
     state: Arc<RwLock<ObsNowPlaying>>,
     sr: Arc<RwLock<SrState>>,
+    controls: Arc<RwLock<VecDeque<String>>>,
+    song_template: Arc<RwLock<String>>,
 ) {
     loop {
         let Ok((mut stream, _)) = listener.accept().await else {
@@ -259,6 +283,8 @@ async fn serve_listener(
         };
         let state = state.clone();
         let sr = sr.clone();
+        let controls = controls.clone();
+        let song_template = song_template.clone();
         tokio::spawn(async move {
             let mut buf = [0u8; 2048];
             let Ok(n) = stream.read(&mut buf).await else {
@@ -275,7 +301,7 @@ async fn serve_listener(
                 .unwrap_or("/");
             let clean_path = path.split('?').next().unwrap_or("/");
             let (status_line, content_type, body) = match clean_path {
-                "/api/now-playing" | "/api/state" | "/now-playing.json" => {
+                "/api/now-playing" | "/api/state" | "/api/status" | "/now-playing.json" => {
                     let snap = state
                         .read()
                         .map(|g| g.clone())
@@ -283,14 +309,65 @@ async fn serve_listener(
                     let json = serde_json::to_string(&snap).unwrap_or_else(|_| "{}".into());
                     ("200 OK", "application/json; charset=utf-8", json)
                 }
+                "/api/waybar" => {
+                    let snap = state.read().map(|g| g.clone()).unwrap_or_default();
+                    let cls = if snap.playing && !snap.paused {
+                        "playing"
+                    } else if snap.paused {
+                        "paused"
+                    } else {
+                        "stopped"
+                    };
+                    let text = if snap.title.is_empty() {
+                        "Spotirs".to_string()
+                    } else if snap.artist.is_empty() {
+                        snap.title.clone()
+                    } else {
+                        format!("{} — {}", snap.artist, snap.title)
+                    };
+                    let obj = serde_json::json!({
+                        "text": text,
+                        "tooltip": format!("{}\n{}", snap.title, snap.album),
+                        "class": cls,
+                    });
+                    ("200 OK", "application/json; charset=utf-8", obj.to_string())
+                }
+                "/api/control" => {
+                    let qp = parse_query_params(path);
+                    let cmd = qp.get("cmd").cloned().unwrap_or_default().to_ascii_lowercase();
+                    match cmd.as_str() {
+                        "play" | "pause" | "toggle" | "next" | "prev" | "vol_up" | "vol_down"
+                        | "mute" | "like" => {
+                            if let Ok(mut q) = controls.write() {
+                                if q.len() < 32 {
+                                    q.push_back(cmd.clone());
+                                }
+                            }
+                            (
+                                "200 OK",
+                                "application/json; charset=utf-8",
+                                serde_json::json!({ "ok": true, "cmd": cmd }).to_string(),
+                            )
+                        }
+                        _ => (
+                            "400 Bad Request",
+                            "application/json; charset=utf-8",
+                            serde_json::json!({ "ok": false, "error": "Unknown cmd" }).to_string(),
+                        ),
+                    }
+                }
                 "/api/song" => {
                     let snap = state.read().map(|g| g.clone()).unwrap_or_default();
+                    let tpl = song_template
+                        .read()
+                        .map(|t| t.clone())
+                        .unwrap_or_else(|_| "Now playing: {title} — {artist}".into());
                     let msg = if snap.title.is_empty() {
                         "Nothing playing right now.".to_string()
-                    } else if snap.artist.is_empty() {
-                        format!("Now playing: {}", snap.title)
                     } else {
-                        format!("Now playing: {} — {}", snap.title, snap.artist)
+                        tpl.replace("{title}", &snap.title)
+                            .replace("{artist}", &snap.artist)
+                            .replace("{album}", &snap.album)
                     };
                     ("200 OK", "text/plain; charset=utf-8", msg)
                 }
@@ -487,6 +564,13 @@ function render() {
   document.getElementById("fill").style.width = pct.toFixed(2) + "%";
   document.getElementById("pos").textContent = fmt(pos);
   document.getElementById("dur").textContent = fmt(last.duration_ms || 0);
+  if (last.title) {
+    if (window._lastUri && window._lastUri !== last.uri) {
+      card.style.transform = "translateY(-6px) scale(1.02)";
+      setTimeout(() => { card.style.transform = ""; }, 420);
+    }
+    window._lastUri = last.uri;
+  }
   if (!hideLyrics && last.lyric) {
     lbox.classList.remove("empty");
     document.getElementById("lyricMain").textContent = last.lyric;
@@ -526,7 +610,9 @@ mod tests {
             blacklist: vec!["rickroll".into()],
             ..Default::default()
         }));
-        let server = tokio::spawn(serve_listener(listener, state, sr));
+        let controls = Arc::new(RwLock::new(VecDeque::new()));
+        let tpl = Arc::new(RwLock::new("Now playing: {title} — {artist}".into()));
+        let server = tokio::spawn(serve_listener(listener, state, sr, controls.clone(), tpl));
 
         let client = reqwest::Client::new();
         let html = client
@@ -579,6 +665,24 @@ mod tests {
             .unwrap();
         assert_eq!(health.status(), 200);
         assert_eq!(health.text().await.unwrap(), "ok");
+
+        let waybar = client
+            .get(format!("http://127.0.0.1:{port}/api/waybar"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(waybar.status(), 200);
+        let wb_json: serde_json::Value = waybar.json().await.unwrap();
+        assert_eq!(wb_json["class"], "playing");
+        assert!(wb_json["text"].as_str().unwrap().contains("Starboy"));
+
+        let ctrl = client
+            .get(format!("http://127.0.0.1:{port}/api/control?cmd=next"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ctrl.status(), 200);
+        assert_eq!(controls.write().unwrap().pop_front().as_deref(), Some("next"));
 
         let missing = client
             .get(format!("http://127.0.0.1:{port}/does-not-exist"))

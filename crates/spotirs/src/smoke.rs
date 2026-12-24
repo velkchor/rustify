@@ -23,6 +23,7 @@ fn login_screens() {
         glow: Some(glow(&mut host.ctx)),
         login_since: None,
         saved_accounts: Vec::new(),
+        last_icon: 0,
     };
     let save = |h: &Headless, name: &str| {
         if let Some(dir) = std::env::var_os("SPOTIRS_SETUP_SHOTS") {

@@ -27,6 +27,11 @@ pub fn status(tip: &str, playing: bool) {
     imp::status(tip, playing)
 }
 
+#[cfg(windows)]
+pub fn refresh_icon(window: &rust_glass::winit::window::Window) {
+    imp::refresh_icon(window);
+}
+
 pub fn enabled() -> bool {
     imp::enabled()
 }
@@ -385,6 +390,32 @@ mod imp {
             let data = icon_data();
             unsafe {
                 let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+            }
+        }
+    }
+
+    pub fn refresh_icon(window: &Window) {
+        let Ok(handle) = window.window_handle() else { return };
+        let RawWindowHandle::Win32(raw) = handle.as_raw() else { return };
+        let w = HWND(raw.hwnd.get() as _);
+        let icon = HICON(
+            unsafe {
+                SendMessageW(
+                    w,
+                    WM_GETICON,
+                    Some(WPARAM(ICON_SMALL as usize)),
+                    Some(LPARAM(0)),
+                )
+            }
+            .0 as *mut _,
+        );
+        if !icon.0.is_null() {
+            HICON_RAW.store(icon.0 as isize, Ordering::Relaxed);
+            if ACTIVE.load(Ordering::Relaxed) {
+                let data = icon_data();
+                unsafe {
+                    let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+                }
             }
         }
     }

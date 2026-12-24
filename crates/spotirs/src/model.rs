@@ -333,6 +333,25 @@ pub struct Extras {
     // --- Listen Together ---
     #[serde(default = "default_room_port")]
     pub room_port: u16,
+    // --- App Icon (persists across updates) ---
+    #[serde(default)]
+    pub app_icon: u8,
+    // --- Discord Rich Presence Options ---
+    #[serde(default = "default_true")]
+    pub discord_show_paused: bool,
+    #[serde(default)]
+    pub discord_hide_details: bool,
+    // --- OBS / Stream Deck / Chat Template ---
+    #[serde(default = "default_song_tpl")]
+    pub obs_song_template: String,
+    // --- Smart Lights (WLED / Home Assistant / Hue) ---
+    #[serde(default)]
+    pub smart_light_enabled: bool,
+    #[serde(default)]
+    pub smart_light_url: String,
+}
+fn default_song_tpl() -> String {
+    "Now playing: {title} — {artist}".into()
 }
 fn default_global_hotkeys() -> HashMap<String, String> {
     crate::hotkeys::default_bindings()
@@ -462,6 +481,12 @@ impl Default for Extras {
             global_hotkeys_enabled: true,
             global_hotkeys: default_global_hotkeys(),
             room_port: default_room_port(),
+            app_icon: 0,
+            discord_show_paused: true,
+            discord_hide_details: false,
+            obs_song_template: default_song_tpl(),
+            smart_light_enabled: false,
+            smart_light_url: String::new(),
         }
     }
 }
@@ -657,6 +682,16 @@ pub struct View {
     pub room_last_uri: String,
     pub room_last_playing: bool,
     pub hotkey_errors: Vec<String>,
+    pub track_notes: crate::track_notes::TrackNotesStore,
+    pub note_uri_loaded: String,
+    pub note_buf: String,
+    pub note_tags_buf: String,
+    pub import_text_buf: String,
+    pub import_status: String,
+    pub last_light_hex: u32,
+    pub last_light_playing: bool,
+    pub audio_hotswap_tried: bool,
+    pub icon_previews: Vec<ImageId>,
     pub tag_editor: tag_editor::TagEditorState,
     pub game_mode_active: bool,
     pub game_check_at: f64,

@@ -101,6 +101,31 @@ async fn main() {
         std::thread::sleep(std::time::Duration::from_millis(300));
         return;
     }
+    if args[0] == "completions" {
+        let shell = args.get(1).map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+        let cmds = "login-device login-status logout whoami profile lyrics canvas recents playlist playlist-full liked track episode show search home browse album artist library like unlike in-library follow unfollow following library-full playlist-create playlist-delete playlist-rename playlist-add playlist-remove playlist-move playlist-public folder-create folder-rename folder-delete discord-test stream-test local-scan local-list decode-any player-test query queries audio play play-file decrypt-file decode-ogg completions";
+        match shell.as_str() {
+            "bash" => println!(
+                "_spotirs_cli() {{\n  local cur=\"${{COMP_WORDS[COMP_CWORD]}}\"\n  COMPREPLY=( $(compgen -W \"{cmds}\" -- \"$cur\") )\n}}\ncomplete -F _spotirs_cli spotirs-cli"
+            ),
+            "zsh" => println!(
+                "#compdef spotirs-cli\n_spotirs_cli() {{\n  local -a cmds=({cmds})\n  _describe 'command' cmds\n}}\n_spotirs_cli"
+            ),
+            "fish" => {
+                for c in cmds.split_whitespace() {
+                    println!("complete -c spotirs-cli -f -n __fish_use_subcommand -a {c}");
+                }
+            }
+            "powershell" | "ps1" => println!(
+                "Register-ArgumentCompleter -Native -CommandName spotirs-cli -ScriptBlock {{\n  param($wordToComplete, $commandAst, $cursorPosition)\n  '{cmds}' -split ' ' | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{ [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }}\n}}"
+            ),
+            _ => {
+                eprintln!("usage: spotirs-cli completions <bash|zsh|fish|powershell>");
+                std::process::exit(2);
+            }
+        }
+        return;
+    }
     if args[0] == "queries" {
         let filter = args.get(1).map(|s| s.to_lowercase()).unwrap_or_default();
         for d in graphql::DEFS {
