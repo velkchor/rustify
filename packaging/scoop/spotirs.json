@@ -1,6 +1,6 @@
 {
   "version": "0.6.0",
-  "description": "Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, scrobbling, Pro EQ, personalized Spotirs AI, Android/TV APKs, and 81 languages.",
+  "description": "Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, scrobbling, Pro EQ, personalized Spotirs AI, and 81 languages.",
   "homepage": "https://github.com/velkchor/spotirs",
   "license": "MIT",
   "architecture": {
