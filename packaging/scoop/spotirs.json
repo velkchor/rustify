@@ -1,16 +1,16 @@
 {
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Ultra-fast native Rust Spotify desktop client with 30 Aeri themes, Instant Wrapped, scrobbling, Pro EQ, personalized Spotirs AI, and 81 languages.",
   "homepage": "https://github.com/velkchor/spotirs",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/velkchor/spotirs/releases/download/v0.8.5/Spotirs-0.8.5-windows-x86_64.exe#/Spotirs.exe",
-      "hash": "18ec8a14df09f11341c67e4606581338276cfcd9d5d67270af2c6d32f99c1192"
+      "url": "https://github.com/velkchor/spotirs/releases/download/v0.8.6/Spotirs-0.8.6-windows-x86_64.exe#/Spotirs.exe",
+      "hash": "a8863cec16af23276138459b47456df9d659a6351fa5f6a10fe33bf5bac4bdfe"
     },
     "arm64": {
-      "url": "https://github.com/velkchor/spotirs/releases/download/v0.8.5/Spotirs-0.8.5-windows-arm64.exe#/Spotirs.exe",
-      "hash": "000e275ea3f0345c715557197b42a09cf655eacceda9a09742f3569a0b6b8533"
+      "url": "https://github.com/velkchor/spotirs/releases/download/v0.8.6/Spotirs-0.8.6-windows-arm64.exe#/Spotirs.exe",
+      "hash": "8cfd2f0029c7e707e4b1979178e3b1fb92733dfc62105d033667a98814a8a301"
     }
   },
   "bin": "Spotirs.exe",
