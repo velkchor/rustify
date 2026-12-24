@@ -74,13 +74,13 @@ impl Desk {
                 spinner(ui, a.center(), 1.);
                 return;
             }
-            center(ui, a, "Lyrics unavailable", 21., Weight::Bold, WHITE);
+            center(ui, a, i18n::tr("Lyrics unavailable"), 21., Weight::Bold, WHITE);
             if song.uri.starts_with("spotify:track:")
                 && pill(
                     ui,
                     "retry",
                     Rect::from_center_size(a.center() + vec2(0., 54.), vec2(112., 36.)),
-                    "Retry",
+                    i18n::tr("Retry"),
                     Some(Icon::Repeat),
                     false,
                 )

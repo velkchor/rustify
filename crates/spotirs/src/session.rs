@@ -509,6 +509,11 @@ impl Desk {
         if cfg!(test) {
             return;
         }
+        crate::lyrics_fallback::set_sources(
+            self.extra.lyrics_src_spotify,
+            self.extra.lyrics_src_lrclib,
+            self.extra.lyrics_src_netease,
+        );
         let a = self.player.snapshot();
         let p = &mut self.prefs;
         if self.v.snapshot_ready {

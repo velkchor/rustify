@@ -1177,9 +1177,31 @@ impl Desk {
             self.go(Route::Home(id));
         }
     }
+    fn is_similar_shelf(title: &str) -> bool {
+        let t = title.to_lowercase();
+        t.contains("ile benzer")
+            || t.contains("benzer diğer")
+            || t.contains("more like")
+            || t.contains("similar to")
+            || t.contains("because you listened")
+            || t.contains("dinlediğin için")
+    }
     fn home_sections(&mut self, ui: &mut Ui, h: &HomeData) {
+        let filtered: Vec<&HomeSection> = h
+            .sections
+            .iter()
+            .filter(|s| !s.cards.is_empty() && !Self::is_similar_shelf(&s.title))
+            .collect();
+        let sections: Vec<&HomeSection> = if filtered.is_empty() {
+            h.sections.iter().filter(|s| !s.cards.is_empty()).collect()
+        } else {
+            filtered
+        };
+        if sections.is_empty() {
+            return;
+        }
         let width = ui.available_width();
-        let first = &h.sections[0];
+        let first = sections[0];
         let cols = (width / 285.).floor().clamp(2., 5.) as usize;
         let cols = cols.min(first.cards.len().max(1));
         let n = if first.cards.len() <= cols * 3 {
@@ -1197,7 +1219,7 @@ impl Desk {
             }
         }
         ui.space(5.);
-        for (i, s) in h.sections.iter().enumerate() {
+        for (i, s) in sections.iter().enumerate() {
             self.shelf(ui, &s.title, &s.cards[if i == 0 { n } else { 0 }..], i)
         }
     }

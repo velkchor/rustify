@@ -1,18 +1,18 @@
-# Spotirs 0.8.4
+# Spotirs 0.8.5
 
 ## What’s new
 
-- **Closing Spotirs Now Stops Music & Exits Cleanly**: Changed `close_to_tray` default from `true` to `false` so clicking `X` fully closes Spotirs and stops playback (you can still opt in to Minimize-to-Tray in Settings).
-- **Stopped Automatic Volume Lowering**: Changed `normalize_loudness` default from `true` to `false` so Spotirs never reduces your volume automatically unless you enable loudness normalization yourself.
-- **Automatic Synced Lyrics Fallback (Spotify -> LRCLIB)**: When Spotify returns `"Lyrics unavailable"` or empty lyrics, Spotirs now automatically fetches synced `[mm:ss.xx]` lyrics (or plain lyrics fallback) from **LRCLIB** and syncs them live with playback.
-- **Album Art Thumbnail in Windows Media Overlay (SMTC)**: Added `SetThumbnail(RandomAccessStreamReference::CreateFromUri)` in Windows System Media Transport Controls so the volume flyout, lock screen, and media overlay display the active song's album cover.
+- **Lyrics Sources in Settings**: Added a dedicated **Lyrics sources** section under **Settings -> Lyrics** with live toggles for **Spotify (official)**, **LRCLIB (exact + fuzzy synced/plain fallback)**, and **NetEase Cloud Music (synced fallback)**.
+- **Improved Multi-Source Lyrics Fallback**: Automatically falls back to LRCLIB fuzzy search and NetEase Cloud Music when Spotify returns unavailable/empty lyrics, and localizes the empty/retry state.
+- **Cleaner Home Screen**: Automatically removes repetitive `"More like ..."` / `"Similar to ..."` / `"... ile benzer diğer müzikler"` shelves from Home so playlists, mixes, albums, and artists take center stage.
+- **Clearer Playback Errors**: Improved `friendly()` error classification to distinguish `404`, timeouts, network/DNS issues, audio device errors, and stream/key decryption failures instead of always showing a generic message.
 
 ## Downloads
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.4-windows-x86_64-Setup.exe`, `Spotirs-0.8.4-windows-arm64-Setup.exe`, portable `.exe` builds |
+| Windows | `x86_64` (x64) & `arm64` | `Spotirs-0.8.5-windows-x86_64-Setup.exe`, `Spotirs-0.8.5-windows-arm64-Setup.exe`, portable `.exe` builds |
 | Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.AppImage`, `.tar.gz` (with `install.sh`), and standalone binaries |
 | Verification | All platforms | `SHA256SUMS.txt` |
 
-[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.4#license-and-third-party-resources)
+[License and third-party resources](https://github.com/velkchor/spotirs/tree/v0.8.5#license-and-third-party-resources)

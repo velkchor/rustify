@@ -1514,6 +1514,50 @@ impl Desk {
         ) {
             self.extra.offset = 0
         }
+        heading(ui, i18n::tr("Lyrics sources"));
+        para(
+            ui,
+            "Tried in order when a track has no lyrics. Changes apply on the next load or retry.",
+        );
+        if self.setting_switch(
+            ui,
+            "Spotify (official)",
+            self.extra.lyrics_src_spotify,
+        ) {
+            self.extra.lyrics_src_spotify ^= true;
+            crate::lyrics_fallback::set_sources(
+                self.extra.lyrics_src_spotify,
+                self.extra.lyrics_src_lrclib,
+                self.extra.lyrics_src_netease,
+            );
+            self.save();
+        }
+        if self.setting_switch(
+            ui,
+            "LRCLIB (synced & plain fallback)",
+            self.extra.lyrics_src_lrclib,
+        ) {
+            self.extra.lyrics_src_lrclib ^= true;
+            crate::lyrics_fallback::set_sources(
+                self.extra.lyrics_src_spotify,
+                self.extra.lyrics_src_lrclib,
+                self.extra.lyrics_src_netease,
+            );
+            self.save();
+        }
+        if self.setting_switch(
+            ui,
+            "NetEase Cloud Music (synced fallback)",
+            self.extra.lyrics_src_netease,
+        ) {
+            self.extra.lyrics_src_netease ^= true;
+            crate::lyrics_fallback::set_sources(
+                self.extra.lyrics_src_spotify,
+                self.extra.lyrics_src_lrclib,
+                self.extra.lyrics_src_netease,
+            );
+            self.save();
+        }
         heading(ui, i18n::tr("App Icon"));
         para(ui, "Changes the icon on the window, taskbar, and system tray. Your choice is preserved across updates.");
         if self.v.icon_previews.len() != app_icon::APP_ICONS.len() {

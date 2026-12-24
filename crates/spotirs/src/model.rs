@@ -284,6 +284,13 @@ pub struct Extras {
     pub lyrics_romanize: bool,
     #[serde(default = "default_lang")]
     pub lyrics_target_lang: String,
+    // --- Lyrics Sources ---
+    #[serde(default = "default_true")]
+    pub lyrics_src_spotify: bool,
+    #[serde(default = "default_true")]
+    pub lyrics_src_lrclib: bool,
+    #[serde(default = "default_true")]
+    pub lyrics_src_netease: bool,
     // --- OBS / Stream Overlay (localhost:9999) ---
     #[serde(default)]
     pub obs_enabled: bool,
@@ -490,6 +497,9 @@ impl Default for Extras {
             lyrics_translate: false,
             lyrics_romanize: true,
             lyrics_target_lang: default_lang(),
+            lyrics_src_spotify: true,
+            lyrics_src_lrclib: true,
+            lyrics_src_netease: true,
             obs_enabled: false,
             obs_port: default_obs_port(),
             obs_style: 0,
@@ -762,18 +772,40 @@ pub enum SleepTimer {
 }
 
 pub fn friendly(e: &str) -> &'static str {
-    if e.contains("429") {
+    let low = e.to_ascii_lowercase();
+    if low.contains("429") || low.contains("rate limit") {
         "Spotify rate limit reached. Wait a minute and try again."
-    } else if e.contains("403") {
+    } else if low.contains("403") || low.contains("forbidden") {
         "Playback restricted. This title may require Premium or a separate purchase."
-    } else if e.contains("401") {
+    } else if low.contains("401") || low.contains("unauthorized") {
         "Session expired. Sign in again from Settings."
-    } else if e.contains("output") {
+    } else if low.contains("404") || low.contains("not found") {
+        "This track or item was not found on Spotify."
+    } else if low.contains("output")
+        || low.contains("cpal")
+        || low.contains("audio device")
+        || low.contains("wasapi")
+    {
         "Check your audio output device and try again."
-    } else if e.contains("local file") {
+    } else if low.contains("local file") {
         "File unavailable. Rescan your music folders."
+    } else if low.contains("timed out") || low.contains("timeout") {
+        "Request timed out. Check your connection and try again."
+    } else if low.contains("playplay")
+        || low.contains("audio key")
+        || low.contains("decrypt")
+        || low.contains("drm")
+    {
+        "Could not unlock audio stream. Skip to the next track or restart Spotirs."
+    } else if low.contains("dns")
+        || low.contains("connection")
+        || low.contains("network")
+        || low.contains("offline")
+        || low.contains("connect")
+    {
+        "Network error. Check your internet connection and try again."
     } else {
-        "Couldn’t load this item. Check your connection and try again."
+        "Couldn’t load this item. Try again or skip to the next track."
     }
 }
 pub fn sidebar_index(route: &Route) -> Option<usize> {
