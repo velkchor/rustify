@@ -3401,7 +3401,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs"
-version = "7.0.2"
+version = "7.0.3"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -3431,7 +3431,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-audio"
-version = "7.0.2"
+version = "7.0.3"
 dependencies = [
  "claxon",
  "cpal",
@@ -3441,7 +3441,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-cli"
-version = "7.0.2"
+version = "7.0.3"
 dependencies = [
  "serde_json",
  "spotirs-audio",
@@ -3453,7 +3453,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-core"
-version = "7.0.2"
+version = "7.0.3"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -3468,7 +3468,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-player"
-version = "7.0.2"
+version = "7.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -3479,7 +3479,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-proto"
-version = "7.0.2"
+version = "7.0.3"
 
 [[package]]
 name = "stable_deref_trait"

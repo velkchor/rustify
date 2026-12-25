@@ -509,11 +509,7 @@ impl Desk {
         if cfg!(test) {
             return;
         }
-        crate::lyrics_fallback::set_sources(
-            self.extra.lyrics_src_spotify,
-            self.extra.lyrics_src_lrclib,
-            self.extra.lyrics_src_netease,
-        );
+        crate::lyrics_fallback::set_sources_mask(self.extra.lyrics_sources_mask);
         let a = self.player.snapshot();
         let p = &mut self.prefs;
         if self.v.snapshot_ready {
@@ -1980,31 +1976,7 @@ impl Desk {
                 }
             }
         }
-        // Live Crossfade equal-power tail ramp (only active inside final crossfade window; never overrides manual slider)
-        if self.v.sleep_fade_restore_vol.is_none() && self.audio.is_playing() {
-            let cf_ms = (self.extra.crossfade_secs.min(12) as u64) * 1000;
-            let in_tail = cf_ms > 0
-                && self.audio.duration_ms > cf_ms + 2000
-                && self.audio.duration_ms.saturating_sub(self.audio.position_ms) < cf_ms;
-            if in_tail {
-                if let Some(t) = self.audio.now_playing.as_ref() {
-                    let eff = audio_enhance::effective_volume(
-                        self.prefs.volume,
-                        self.audio.position_ms,
-                        self.audio.duration_ms,
-                        self.extra.crossfade_secs,
-                        self.extra.normalize_loudness,
-                        self.extra.target_lufs,
-                        &t.title,
-                        &t.artist_names,
-                        1.0,
-                    );
-                    if (eff - self.audio.volume).abs() > 0.02 {
-                        self.player.set_volume(eff);
-                    }
-                }
-            }
-        }
+        // Volume is strictly user-controlled; do not ramp down self.player.set_volume() at track tail.
         if ctx.time > 0.5 {
             self.v.snapshot_ready = true
         }

@@ -566,10 +566,11 @@ fn main() -> Result<(), String> {
         saved_accounts: Vec::new(),
         last_icon: app_icon::load_saved_index(),
     };
+    let saved_icon = app_icon::load_saved_index();
     let result = run(
         Options {
-            title: "Spotirs".into(),
-            icon: Some(app_icon::startup_window_icon(app_icon::load_saved_index())),
+            title: app_icon::window_title(saved_icon).into(),
+            icon: Some(app_icon::startup_window_icon(saved_icon)),
             size: (1340., 844.),
             min_size: (760., 540.),
             ..Default::default()

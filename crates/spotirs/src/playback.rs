@@ -430,40 +430,57 @@ impl Desk {
             } else {
                 let eff = if self.extra.cover_style > 0 {
                     self.extra.cover_style
-                } else if theme::live().vinyl_record {
-                    1
                 } else {
                     0
                 };
+                let spin_mul = match self.extra.cover_spin_speed {
+                    0 => 0.55,
+                    2 => 2.40,
+                    _ => 1.25,
+                };
+                let spin = if audio.is_playing() && self.extra.cover_spin && !self.extra.reduce && matches!(eff, 2 | 3) {
+                    ui.ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 40 } else { 20 }));
+                    (ui.ctx.time * spin_mul) as f32
+                } else {
+                    0.
+                };
                 match eff {
                     1 => {
-                        // Mini Vinyl
-                        ui.painter().fill(cover, Corner::Capsule, Color::hex(0x0c0b0e));
-                        self.cover(ui, cover.shrink(cover.width() * 0.08), &t.art, true, Icon::Music);
+                        // Mini Triangle cover
+                        self.cover(ui, cover, &t.art, false, Icon::Music);
+                        let top = vec2(cover.center().x, cover.min.y + 1.);
+                        let bl = vec2(cover.min.x + 1., cover.max.y - 1.);
+                        let br = vec2(cover.max.x - 1., cover.max.y - 1.);
                         let mut p = ui.painter();
-                        p.stroke(cover, Corner::Capsule, 1.2, Color::white(0.18));
-                        p.fill(Rect::from_center_size(cover.center(), vec2(8., 8.)), Corner::Capsule, Color::hex(0x08080a));
-                        p.stroke(Rect::from_center_size(cover.center(), vec2(8., 8.)), Corner::Capsule, 1.0, Color::white(0.30));
+                        let mask = Color::hex(0x0b0b0f).fade(0.92);
+                        p.line(vec2(cover.min.x, cover.min.y), (top + bl) * 0.5 - vec2(8., 4.), 16., mask);
+                        p.line(vec2(cover.max.x, cover.min.y), (top + br) * 0.5 + vec2(8., -4.), 16., mask);
+                        let edge = theme::accent().fade(0.9);
+                        p.line(top, bl, 1.8, edge);
+                        p.line(bl, br, 1.8, edge);
+                        p.line(br, top, 1.8, edge);
                     }
                     2 => {
-                        // Mini CD with metallic sheen & transparent ring
+                        // Mini CD with spinning metallic sheen & orbiting dot
                         self.cover(ui, cover, &t.art, true, Icon::Music);
-                        let spin = if audio.is_playing() && self.extra.cover_spin && !self.extra.reduce {
-                            (ui.ctx.time * 0.9) as f32
-                        } else {
-                            0.
-                        };
                         let mut p = ui.painter();
-                        p.gradient(cover, Corner::Capsule, Color::hex(0x88f7ff).fade(0.20), Color::hex(0xff7ce5).fade(0.14), vec2(spin.cos(), spin.sin()));
-                        p.stroke(cover, Corner::Capsule, 1.5, Color::white(0.36));
+                        p.gradient(cover, Corner::Capsule, Color::hex(0x88f7ff).fade(0.24), Color::hex(0xff7ce5).fade(0.18), vec2(spin.cos(), spin.sin()));
+                        p.stroke(cover, Corner::Capsule, 1.6, Color::white(0.38));
+                        let dot = cover.center() + vec2(spin.cos(), spin.sin()) * (cover.width() * 0.45);
+                        p.fill(Rect::from_center_size(dot, vec2(4.5, 4.5)), Corner::Capsule, theme::accent());
                         let ring = Rect::from_center_size(cover.center(), vec2(cover.width() * 0.28, cover.width() * 0.28));
                         p.fill(ring, Corner::Capsule, Color::white(0.20));
                         let hole = Rect::from_center_size(cover.center(), vec2(cover.width() * 0.13, cover.width() * 0.13));
                         p.fill(hole, Corner::Capsule, Color::hex(0x08080b).fade(0.92));
                     }
                     3 => {
+                        // Mini spinning Circle with rotating sheen & orbiting dot
                         self.cover(ui, cover, &t.art, true, Icon::Music);
-                        ui.painter().stroke(cover, Corner::Capsule, 1.4, theme::accent().fade(0.45));
+                        let mut p = ui.painter();
+                        p.gradient(cover, Corner::Capsule, Color::white(0.16), Color::black(0.12), vec2(spin.cos(), spin.sin()));
+                        p.stroke(cover, Corner::Capsule, 1.6, theme::accent().fade(0.65));
+                        let dot = cover.center() + vec2(spin.cos(), spin.sin()) * (cover.width() * 0.47);
+                        p.fill(Rect::from_center_size(dot, vec2(4.5, 4.5)), Corner::Capsule, theme::accent());
                     }
                     _ => {
                         self.cover(ui, cover, &t.art, false, Icon::Music);

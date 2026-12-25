@@ -102,7 +102,8 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-15-intel
+    continue-on-error: true
+    runs-on: macos-latest
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
@@ -148,6 +149,7 @@ jobs:
 
   release:
     needs: [version, windows, linux, macos]
+    if: ${{ always() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

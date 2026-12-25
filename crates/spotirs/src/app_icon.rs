@@ -231,12 +231,21 @@ fn sample_icon(idx: u8, u: f32, v: f32) -> [u8; 4] {
     }
 }
 
-/// Apply the chosen icon live to the app window and Windows system tray.
+pub fn window_title(idx: u8) -> &'static str {
+    APP_ICONS
+        .iter()
+        .find(|c| c.index == idx)
+        .map(|c| c.label)
+        .unwrap_or("Spotirs")
+}
+
+/// Apply the chosen icon and matching title live to the app window and Windows system tray.
 pub fn apply_runtime(window: Option<&rust_glass::winit::window::Window>, idx: u8) {
     if let Some(w) = window {
         if let Some(icon) = window_icon(idx) {
             w.set_window_icon(Some(icon));
         }
+        w.set_title(window_title(idx));
     }
     #[cfg(windows)]
     {

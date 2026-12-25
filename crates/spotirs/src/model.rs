@@ -291,6 +291,8 @@ pub struct Extras {
     pub lyrics_src_lrclib: bool,
     #[serde(default = "default_true")]
     pub lyrics_src_netease: bool,
+    #[serde(default = "default_all_lyrics_sources")]
+    pub lyrics_sources_mask: u8,
     // --- OBS / Stream Overlay (localhost:9999) ---
     #[serde(default)]
     pub obs_enabled: bool,
@@ -399,6 +401,9 @@ fn default_fps_unlimited() -> u8 {
 fn default_target_lufs() -> i8 {
     -14
 }
+fn default_all_lyrics_sources() -> u8 {
+    0xFF
+}
 fn default_sleep_fade() -> u8 {
     1
 }
@@ -500,6 +505,7 @@ impl Default for Extras {
             lyrics_src_spotify: true,
             lyrics_src_lrclib: true,
             lyrics_src_netease: true,
+            lyrics_sources_mask: default_all_lyrics_sources(),
             obs_enabled: false,
             obs_port: default_obs_port(),
             obs_style: 0,

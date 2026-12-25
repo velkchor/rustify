@@ -1185,7 +1185,7 @@ impl Desk {
         }
         let b = self.setting(ui, i18n::tr("Album cover style"));
         let mut cv = (self.extra.cover_style as usize).min(4);
-        let cv_labels = ["Square", "Vinyl", "CD", "Circle", "Cassette"];
+        let cv_labels = ["Square", "Triangle", "CD", "Circle", "Cassette"];
         if ui
             .in_rect("cover-style", b, |ui| {
                 ui.add(Segmented::new(&mut cv, &cv_labels).width(b.width()))
@@ -1195,25 +1195,27 @@ impl Desk {
             self.extra.cover_style = cv as u8;
             self.save();
         }
-        if self.setting_switch(ui, i18n::tr("Spin cover while playing"), self.extra.cover_spin) {
-            self.extra.cover_spin ^= true;
-            self.save();
-        }
         if self.setting_switch(ui, i18n::tr("Parallax live cover (static art)"), self.extra.parallax_cover) {
             self.extra.parallax_cover ^= true;
             self.save();
         }
-        if self.extra.cover_spin {
-            let b = self.setting(ui, i18n::tr("Spin speed"));
-            let mut sp = (self.extra.cover_spin_speed as usize).min(2);
-            if ui
-                .in_rect("cover-spin-speed", b, |ui| {
-                    ui.add(Segmented::new(&mut sp, &["Slow", "Normal", "Fast"]).width(b.width()))
-                })
-                .changed()
-            {
-                self.extra.cover_spin_speed = sp as u8;
+        if cv == 2 || cv == 3 {
+            if self.setting_switch(ui, i18n::tr("Spin cover while playing"), self.extra.cover_spin) {
+                self.extra.cover_spin ^= true;
                 self.save();
+            }
+            if self.extra.cover_spin {
+                let b = self.setting(ui, i18n::tr("Spin speed"));
+                let mut sp = (self.extra.cover_spin_speed as usize).min(2);
+                if ui
+                    .in_rect("cover-spin-speed", b, |ui| {
+                        ui.add(Segmented::new(&mut sp, &["Slow", "Normal", "Fast"]).width(b.width()))
+                    })
+                    .changed()
+                {
+                    self.extra.cover_spin_speed = sp as u8;
+                    self.save();
+                }
             }
         }
         let b = self.setting(ui, i18n::tr("Font size"));
@@ -1519,44 +1521,19 @@ impl Desk {
             ui,
             "Tried in order when a track has no lyrics. Changes apply on the next load or retry.",
         );
-        if self.setting_switch(
-            ui,
-            "Spotify (official)",
-            self.extra.lyrics_src_spotify,
-        ) {
-            self.extra.lyrics_src_spotify ^= true;
-            crate::lyrics_fallback::set_sources(
-                self.extra.lyrics_src_spotify,
-                self.extra.lyrics_src_lrclib,
-                self.extra.lyrics_src_netease,
-            );
-            self.save();
-        }
-        if self.setting_switch(
-            ui,
-            "LRCLIB (synced & plain fallback)",
-            self.extra.lyrics_src_lrclib,
-        ) {
-            self.extra.lyrics_src_lrclib ^= true;
-            crate::lyrics_fallback::set_sources(
-                self.extra.lyrics_src_spotify,
-                self.extra.lyrics_src_lrclib,
-                self.extra.lyrics_src_netease,
-            );
-            self.save();
-        }
-        if self.setting_switch(
-            ui,
-            "NetEase Cloud Music (synced fallback)",
-            self.extra.lyrics_src_netease,
-        ) {
-            self.extra.lyrics_src_netease ^= true;
-            crate::lyrics_fallback::set_sources(
-                self.extra.lyrics_src_spotify,
-                self.extra.lyrics_src_lrclib,
-                self.extra.lyrics_src_netease,
-            );
-            self.save();
+        for &(bit, label) in crate::lyrics_fallback::ALL_SOURCES {
+            let on = (self.extra.lyrics_sources_mask & bit) != 0;
+            if self.setting_switch(ui, label, on) {
+                self.extra.lyrics_sources_mask ^= bit;
+                self.extra.lyrics_src_spotify =
+                    (self.extra.lyrics_sources_mask & crate::lyrics_fallback::SRC_SPOTIFY) != 0;
+                self.extra.lyrics_src_lrclib =
+                    (self.extra.lyrics_sources_mask & crate::lyrics_fallback::SRC_LRCLIB) != 0;
+                self.extra.lyrics_src_netease =
+                    (self.extra.lyrics_sources_mask & crate::lyrics_fallback::SRC_NETEASE) != 0;
+                crate::lyrics_fallback::set_sources_mask(self.extra.lyrics_sources_mask);
+                self.save();
+            }
         }
         heading(ui, i18n::tr("App Icon"));
         para(ui, "Changes the icon on the window, taskbar, and system tray. Your choice is preserved across updates.");
@@ -1608,9 +1585,13 @@ impl Desk {
                     if on { Weight::Bold } else { Weight::Medium },
                     Color::hex(0xfaf9ff),
                 );
-                if res.clicked() {
+                if res.clicked() && self.extra.app_icon != choice.index {
                     self.extra.app_icon = choice.index;
                     self.save();
+                    if let Ok(exe) = std::env::current_exe() {
+                        let _ = std::process::Command::new(exe).spawn();
+                        std::process::exit(0);
+                    }
                 }
             }
         }

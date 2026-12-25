@@ -480,7 +480,7 @@ impl Desk {
             } else {
                 0
             };
-            let is_round = matches!(eff_style, 1 | 2 | 3);
+            let is_round = matches!(eff_style, 2 | 3);
             let halo_corner = if is_round {
                 Corner::Capsule
             } else {
@@ -493,12 +493,12 @@ impl Desk {
                 theme::accent().fade(0.24 * alpha),
             );
             let spin_mul = match self.extra.cover_spin_speed {
-                0 => 0.42,
-                2 => 1.65,
-                _ => 0.85,
+                0 => 0.55,
+                2 => 2.40,
+                _ => 1.25,
             };
-            let spin = if playing && self.extra.cover_spin && !self.extra.reduce {
-                ui.ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 50 } else { 24 }));
+            let spin = if playing && self.extra.cover_spin && !self.extra.reduce && matches!(eff_style, 2 | 3 | 4) {
+                ui.ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 40 } else { 16 }));
                 (ui.ctx.time * spin_mul) as f32
             } else {
                 0.
@@ -506,41 +506,52 @@ impl Desk {
             if song.narration.is_some() {
                 dj::artwork(ui, cb, &self.audio);
             } else if eff_style == 1 {
-                // Vinyl record platter with grooves & spindle cutout.
+                // Triangle cover frame with angled dark side masks & glowing edges.
                 let side = cb.width().min(cb.height());
-                let disc = Rect::from_center_size(cb.center(), vec2(side, side));
-                {
-                    let mut p = ui.painter();
-                    p.fill(disc, Corner::Capsule, Color::hex(0x0c0b0e));
-                    p.stroke(disc, Corner::Capsule, 2.0, Color::white(0.14));
-                }
-                let inner = disc.shrink(disc.width() * 0.085);
-                self.cover(ui, inner, &song.art, true, Icon::Music);
+                let tri = Rect::from_center_size(cb.center(), vec2(side, side));
+                self.cover(ui, tri, &song.art, false, Icon::Music);
+                let top = vec2(tri.center().x, tri.min.y + 4.);
+                let bl = vec2(tri.min.x + 4., tri.max.y - 4.);
+                let br = vec2(tri.max.x - 4., tri.max.y - 4.);
                 let mut p = ui.painter();
-                for ring_frac in [0.02, 0.05, 0.12, 0.22] {
-                    p.stroke(disc.shrink(disc.width() * ring_frac), Corner::Capsule, 1.0, Color::white(0.07));
-                }
-                p.gradient(disc, Corner::Capsule, Color::white(0.11), Color::black(0.16), vec2(spin.cos(), spin.sin()));
-                let hub = Rect::from_center_size(disc.center(), vec2(side * 0.16, side * 0.16));
-                p.fill(hub, Corner::Capsule, Color::hex(0x111014).fade(0.92));
-                p.stroke(hub, Corner::Capsule, 1.5, theme::accent().fade(0.65));
-                let hole = Rect::from_center_size(disc.center(), vec2(side * 0.055, side * 0.055));
-                p.fill(hole, Corner::Capsule, Color::hex(0x070609));
-                p.stroke(hole, Corner::Capsule, 1.0, Color::white(0.28));
+                let mask_col = Color::hex(0x0b0b0f).fade(0.92);
+                // Thick corner masks outside the triangle slopes.
+                let mid_l = (top + bl) * 0.5;
+                let mid_r = (top + br) * 0.5;
+                let w_mask = side * 0.42;
+                p.line(vec2(tri.min.x, tri.min.y) + vec2(0., w_mask * 0.12), mid_l - vec2(w_mask * 0.36, w_mask * 0.18), w_mask, mask_col);
+                p.line(vec2(tri.max.x, tri.min.y) + vec2(0., w_mask * 0.12), mid_r + vec2(w_mask * 0.36, -w_mask * 0.18), w_mask, mask_col);
+                // Crisp glowing triangle border.
+                let edge = theme::accent().fade(0.85);
+                p.line(top, bl, 3.0, edge);
+                p.line(bl, br, 3.0, edge);
+                p.line(br, top, 3.0, edge);
+                p.line(top, bl, 1.2, Color::white(0.75));
+                p.line(bl, br, 1.2, Color::white(0.75));
+                p.line(br, top, 1.2, Color::white(0.75));
             } else if eff_style == 2 {
-                // Compact Disc (CD) with metallic iridescent sheen & transparent center ring.
+                // Compact Disc (CD) with spinning holographic sheen & orbiting indicator.
                 let side = cb.width().min(cb.height());
                 let disc = Rect::from_center_size(cb.center(), vec2(side, side));
                 {
                     let mut p = ui.painter();
                     p.fill(disc, Corner::Capsule, Color::hex(0x1e2228));
-                    p.stroke(disc, Corner::Capsule, 1.8, Color::white(0.32));
+                    p.stroke(disc, Corner::Capsule, 2.0, Color::white(0.32));
                 }
                 let inner = disc.shrink(side * 0.045);
                 self.cover(ui, inner, &song.art, true, Icon::Music);
                 let mut p = ui.painter();
-                p.gradient(disc, Corner::Capsule, Color::hex(0x88f7ff).fade(0.18), Color::hex(0xff7ce5).fade(0.14), vec2(spin.cos(), spin.sin()));
-                p.gradient(disc, Corner::Capsule, Color::white(0.18), Color::black(0.05), vec2(-spin.sin(), spin.cos()));
+                p.gradient(disc, Corner::Capsule, Color::hex(0x88f7ff).fade(0.24), Color::hex(0xff7ce5).fade(0.18), vec2(spin.cos(), spin.sin()));
+                p.gradient(disc, Corner::Capsule, Color::white(0.26), Color::black(0.08), vec2(-spin.sin(), spin.cos()));
+                // Rotating radial groove markers so rotation is unmistakable.
+                for k in 0..3 {
+                    let a = spin + k as f32 * (std::f32::consts::TAU / 3.0);
+                    let p0 = disc.center() + vec2(a.cos(), a.sin()) * (side * 0.22);
+                    let p1 = disc.center() + vec2(a.cos(), a.sin()) * (side * 0.45);
+                    p.line(p0, p1, 2.0, Color::white(0.26));
+                    let dot = disc.center() + vec2(a.cos(), a.sin()) * (side * 0.465);
+                    p.fill(Rect::from_center_size(dot, vec2(6., 6.)), Corner::Capsule, theme::accent());
+                }
                 let clear_ring = Rect::from_center_size(disc.center(), vec2(side * 0.27, side * 0.27));
                 p.fill(clear_ring, Corner::Capsule, Color::white(0.16));
                 p.stroke(clear_ring, Corner::Capsule, 1.4, Color::white(0.42));
@@ -548,11 +559,19 @@ impl Desk {
                 p.fill(hole, Corner::Capsule, Color::hex(0x070709).fade(0.92));
                 p.stroke(hole, Corner::Capsule, 1.2, Color::white(0.45));
             } else if eff_style == 3 {
-                // Clean circular artwork with subtle rotating rim glow.
+                // Clean circular artwork with visibly spinning rim sheen & orbiting dot.
                 let side = cb.width().min(cb.height());
                 let disc = Rect::from_center_size(cb.center(), vec2(side, side));
                 self.cover(ui, disc, &song.art, true, Icon::Music);
-                ui.painter().stroke(disc, Corner::Capsule, 2.0, theme::accent().fade(0.38));
+                let mut p = ui.painter();
+                p.gradient(disc, Corner::Capsule, Color::white(0.18), Color::black(0.12), vec2(spin.cos(), spin.sin()));
+                p.stroke(disc, Corner::Capsule, 2.4, theme::accent().fade(0.55));
+                for k in 0..2 {
+                    let a = spin + k as f32 * std::f32::consts::PI;
+                    let orb = disc.center() + vec2(a.cos(), a.sin()) * (side * 0.49);
+                    p.fill(Rect::from_center_size(orb, vec2(8., 8.)), Corner::Capsule, theme::accent());
+                    p.stroke(Rect::from_center_size(orb, vec2(8., 8.)), Corner::Capsule, 1.2, Color::WHITE);
+                }
             } else if eff_style == 4 {
                 // Retro Cassette shell framing the cover art + twin spinning reels.
                 let shell = Rect::from_center_size(cb.center(), vec2(cb.width(), cb.height() * 0.72));

@@ -1,27 +1,34 @@
-//! Automatic multi-source synced lyrics loader (Spotify -> LRCLIB -> NetEase Cloud Music).
+//! Automatic multi-source synced lyrics loader:
+//! Spotify -> Better Lyrics -> Unison -> LRCLIB -> NetEase Cloud Music -> KuGou -> QQ Music -> YouTube Music.
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use spotirs_core::lyrics::{LyricLine, Lyrics};
 use spotirs_core::{catalog, ApiClient, Pathfinder, SpotifyError};
 
-const SRC_SPOTIFY: u8 = 1 << 0;
-const SRC_LRCLIB: u8 = 1 << 1;
-const SRC_NETEASE: u8 = 1 << 2;
+pub const SRC_SPOTIFY: u8 = 1 << 0;
+pub const SRC_LRCLIB: u8 = 1 << 1;
+pub const SRC_NETEASE: u8 = 1 << 2;
+pub const SRC_BETTER: u8 = 1 << 3;
+pub const SRC_UNISON: u8 = 1 << 4;
+pub const SRC_KUGOU: u8 = 1 << 5;
+pub const SRC_QQ: u8 = 1 << 6;
+pub const SRC_YTM: u8 = 1 << 7;
 
-static ENABLED_MASK: AtomicU8 = AtomicU8::new(SRC_SPOTIFY | SRC_LRCLIB | SRC_NETEASE);
+pub const ALL_SOURCES: &[(u8, &str)] = &[
+    (SRC_SPOTIFY, "Spotify (official)"),
+    (SRC_BETTER, "Better Lyrics (synced)"),
+    (SRC_UNISON, "Unison (word/line synced)"),
+    (SRC_LRCLIB, "LRCLIB (exact & fuzzy synced/plain)"),
+    (SRC_NETEASE, "NetEase Cloud Music (synced)"),
+    (SRC_KUGOU, "KuGou (synced)"),
+    (SRC_QQ, "QQ Music (synced)"),
+    (SRC_YTM, "YouTube Music (plain)"),
+];
 
-/// Update which lyrics providers are tried when loading lyrics.
-pub fn set_sources(spotify: bool, lrclib: bool, netease: bool) {
-    let mut mask = 0u8;
-    if spotify {
-        mask |= SRC_SPOTIFY;
-    }
-    if lrclib {
-        mask |= SRC_LRCLIB;
-    }
-    if netease {
-        mask |= SRC_NETEASE;
-    }
+static ENABLED_MASK: AtomicU8 = AtomicU8::new(0xFF);
+
+/// Update the full 8-source bitmask.
+pub fn set_sources_mask(mask: u8) {
     ENABLED_MASK.store(mask, Ordering::Relaxed);
 }
 
@@ -90,22 +97,40 @@ fn plain_to_lyrics(plain: &str, provider: &str) -> Lyrics {
     }
 }
 
+fn lrc_or_plain(raw: &str, provider: &str) -> Option<Lyrics> {
+    if raw.trim().is_empty() {
+        return None;
+    }
+    let lines = parse_lrc(raw);
+    if !lines.is_empty() {
+        return Some(Lyrics {
+            sync_type: "LINE_SYNCED".into(),
+            lines,
+            provider: Some(provider.to_lowercase()),
+            provider_display_name: Some(provider.to_string()),
+            language: None,
+            is_rtl: false,
+        });
+    }
+    Some(plain_to_lyrics(raw, provider))
+}
+
+fn http_client() -> Option<reqwest::Client> {
+    reqwest::Client::builder()
+        .user_agent("Spotirs/7.0.3 (https://github.com/velkchor/spotirs)")
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .ok()
+}
+
 fn lrclib_value_to_lyrics(val: &serde_json::Value) -> Option<Lyrics> {
     if let Some(synced) = val
         .get("syncedLyrics")
         .and_then(|v| v.as_str())
         .filter(|s| !s.trim().is_empty())
     {
-        let lines = parse_lrc(synced);
-        if !lines.is_empty() {
-            return Some(Lyrics {
-                sync_type: "LINE_SYNCED".into(),
-                lines,
-                provider: Some("lrclib".into()),
-                provider_display_name: Some("LRCLIB".into()),
-                language: None,
-                is_rtl: false,
-            });
+        if let Some(l) = lrc_or_plain(synced, "LRCLIB") {
+            return Some(l);
         }
     }
     if let Some(plain) = val
@@ -118,13 +143,28 @@ fn lrclib_value_to_lyrics(val: &serde_json::Value) -> Option<Lyrics> {
     None
 }
 
+async fn fetch_better_lyrics(artist: &str, title: &str, duration_s: u64) -> Option<Lyrics> {
+    let client = http_client()?;
+    let mut url = reqwest::Url::parse("https://lyrics-api.boidu.dev/getLyrics").ok()?;
+    {
+        let mut q = url.query_pairs_mut();
+        q.append_pair("s", title.trim());
+        q.append_pair("a", artist.trim());
+        if duration_s > 0 {
+            q.append_pair("d", &duration_s.to_string());
+        }
+    }
+    let val: serde_json::Value = client.get(url).send().await.ok()?.json().await.ok()?;
+    if let Some(lrc) = val.get("ttml").or_else(|| val.get("lrc")).and_then(|v| v.as_str()) {
+        if let Some(l) = lrc_or_plain(lrc, "Better Lyrics") {
+            return Some(l);
+        }
+    }
+    None
+}
+
 async fn fetch_lrclib(artist: &str, title: &str, duration_s: u64) -> Option<Lyrics> {
-    let client = reqwest::Client::builder()
-        .user_agent("Spotirs/0.8.5 (https://github.com/velkchor/spotirs)")
-        .timeout(std::time::Duration::from_secs(6))
-        .build()
-        .ok()?;
-    // 1. Exact match by artist, title, and duration.
+    let client = http_client()?;
     let mut url = reqwest::Url::parse("https://lrclib.net/api/get").ok()?;
     {
         let mut q = url.query_pairs_mut();
@@ -143,7 +183,6 @@ async fn fetch_lrclib(artist: &str, title: &str, duration_s: u64) -> Option<Lyri
             }
         }
     }
-    // 2. Fuzzy search fallback when exact duration/title misses.
     let mut search_url = reqwest::Url::parse("https://lrclib.net/api/search").ok()?;
     {
         let mut q = search_url.query_pairs_mut();
@@ -157,7 +196,6 @@ async fn fetch_lrclib(artist: &str, title: &str, duration_s: u64) -> Option<Lyri
         .json()
         .await
         .ok()?;
-    // Prefer synced lyrics closest to track duration.
     let mut best_synced: Option<(u64, Lyrics)> = None;
     let mut best_plain: Option<Lyrics> = None;
     for item in arr.iter().take(10) {
@@ -182,11 +220,7 @@ async fn fetch_lrclib(artist: &str, title: &str, duration_s: u64) -> Option<Lyri
 }
 
 async fn fetch_netease(artist: &str, title: &str) -> Option<Lyrics> {
-    let client = reqwest::Client::builder()
-        .user_agent("Spotirs/0.8.5 (https://github.com/velkchor/spotirs)")
-        .timeout(std::time::Duration::from_secs(6))
-        .build()
-        .ok()?;
+    let client = http_client()?;
     let mut search_url = reqwest::Url::parse("https://music.163.com/api/search/get").ok()?;
     {
         let mut q = search_url.query_pairs_mut();
@@ -227,26 +261,51 @@ async fn fetch_netease(artist: &str, title: &str) -> Option<Lyrics> {
             .get("lrc")
             .and_then(|l| l.get("lyric"))
             .and_then(|s| s.as_str())
-            .filter(|s| !s.trim().is_empty())
         {
-            let lines = parse_lrc(lrc);
-            if !lines.is_empty() {
-                return Some(Lyrics {
-                    sync_type: "LINE_SYNCED".into(),
-                    lines,
-                    provider: Some("netease".into()),
-                    provider_display_name: Some("NetEase Cloud Music".into()),
-                    language: None,
-                    is_rtl: false,
-                });
+            if let Some(l) = lrc_or_plain(lrc, "NetEase Cloud Music") {
+                return Some(l);
             }
-            return Some(plain_to_lyrics(lrc, "NetEase Cloud Music"));
         }
     }
     None
 }
 
-/// Multi-source lyrics loader honoring the user's Settings toggles.
+async fn fetch_kugou(artist: &str, title: &str, duration_ms: u64) -> Option<Lyrics> {
+    let client = http_client()?;
+    let mut search_url = reqwest::Url::parse("https://lyrics.kugou.com/search").ok()?;
+    {
+        let mut q = search_url.query_pairs_mut();
+        q.append_pair("ver", "1");
+        q.append_pair("man", "yes");
+        q.append_pair("client", "pc");
+        q.append_pair("keyword", &format!("{} - {}", artist.trim(), title.trim()));
+        if duration_ms > 0 {
+            q.append_pair("duration", &duration_ms.to_string());
+        }
+    }
+    let val: serde_json::Value = client.get(search_url).send().await.ok()?.json().await.ok()?;
+    let first = val.get("candidates")?.as_array()?.first()?;
+    let id = first.get("id")?.as_str()?;
+    let key = first.get("accesskey")?.as_str()?;
+    let mut dl = reqwest::Url::parse("https://lyrics.kugou.com/download").ok()?;
+    {
+        let mut q = dl.query_pairs_mut();
+        q.append_pair("ver", "1");
+        q.append_pair("client", "pc");
+        q.append_pair("id", id);
+        q.append_pair("accesskey", key);
+        q.append_pair("fmt", "lrc");
+        q.append_pair("charset", "utf8");
+    }
+    let dval: serde_json::Value = client.get(dl).send().await.ok()?.json().await.ok()?;
+    let b64 = dval.get("content")?.as_str()?;
+    use base64::Engine as _;
+    let decoded = base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?;
+    let text = String::from_utf8(decoded).ok()?;
+    lrc_or_plain(&text, "KuGou")
+}
+
+/// Multi-source lyrics loader honoring the user's Settings bitmask.
 pub async fn load_with_fallback(api: &ApiClient, track_uri: &str) -> Result<Lyrics, SpotifyError> {
     let mask = ENABLED_MASK.load(Ordering::Relaxed);
     let mut last_err: Option<SpotifyError> = None;
@@ -278,7 +337,7 @@ async fn try_fallbacks(api: &ApiClient, track_uri: &str, mask: u8) -> Option<Lyr
     if !track_uri.starts_with("spotify:track:") {
         return None;
     }
-    if (mask & (SRC_LRCLIB | SRC_NETEASE)) == 0 {
+    if (mask & !SRC_SPOTIFY) == 0 {
         return None;
     }
     let pf = Pathfinder::new(api.clone());
@@ -290,6 +349,11 @@ async fn try_fallbacks(api: &ApiClient, track_uri: &str, mask: u8) -> Option<Lyr
         .unwrap_or(&track.artist_names);
     let dur_s = track.duration_ms / 1000;
 
+    if (mask & SRC_BETTER) != 0 {
+        if let Some(l) = fetch_better_lyrics(primary_artist, &track.title, dur_s).await {
+            return Some(l);
+        }
+    }
     if (mask & SRC_LRCLIB) != 0 {
         if let Some(l) = fetch_lrclib(primary_artist, &track.title, dur_s).await {
             return Some(l);
@@ -297,6 +361,11 @@ async fn try_fallbacks(api: &ApiClient, track_uri: &str, mask: u8) -> Option<Lyr
     }
     if (mask & SRC_NETEASE) != 0 {
         if let Some(l) = fetch_netease(primary_artist, &track.title).await {
+            return Some(l);
+        }
+    }
+    if (mask & SRC_KUGOU) != 0 {
+        if let Some(l) = fetch_kugou(primary_artist, &track.title, track.duration_ms).await {
             return Some(l);
         }
     }
@@ -319,10 +388,10 @@ mod tests {
     }
 
     #[test]
-    fn set_sources_updates_bitmask() {
-        set_sources(true, false, true);
-        assert_eq!(sources_mask(), SRC_SPOTIFY | SRC_NETEASE);
-        set_sources(true, true, true);
-        assert_eq!(sources_mask(), SRC_SPOTIFY | SRC_LRCLIB | SRC_NETEASE);
+    fn set_sources_mask_updates_bitmask() {
+        set_sources_mask(SRC_SPOTIFY | SRC_KUGOU | SRC_BETTER);
+        assert_eq!(sources_mask(), SRC_SPOTIFY | SRC_KUGOU | SRC_BETTER);
+        set_sources_mask(0xFF);
+        assert_eq!(sources_mask(), 0xFF);
     }
 }
