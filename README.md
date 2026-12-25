@@ -10,7 +10,7 @@
   <a href="https://github.com/velkchor/spotirs/stargazers"><img src="https://img.shields.io/github/stars/velkchor/spotirs?style=for-the-badge&color=2EE89B&labelColor=111615&label=STARS" alt="GitHub stars"></a>
   <a href="https://github.com/velkchor/spotirs/releases/latest"><img src="https://img.shields.io/github/v/release/velkchor/spotirs?style=for-the-badge&color=10B981&labelColor=111615&label=RELEASE" alt="Latest release"></a>
   <a href="https://github.com/velkchor/spotirs/releases"><img src="https://img.shields.io/github/downloads/velkchor/spotirs/total?style=for-the-badge&color=0EA5E9&labelColor=111615&label=DOWNLOADS" alt="Total downloads"></a>
-  <img src="https://img.shields.io/badge/PLATFORMS-WINDOWS%20%7C%20LINUX-1E293B?style=for-the-badge&labelColor=111615" alt="Platforms: Windows, Linux">
+  <img src="https://img.shields.io/badge/PLATFORMS-WINDOWS%20%7C%20LINUX%20%7C%20MACOS-1E293B?style=for-the-badge&labelColor=111615" alt="Platforms: Windows, Linux, macOS">
   <img src="https://img.shields.io/badge/ARCH-x86__64%20%7C%20ARM64-1E293B?style=for-the-badge&labelColor=111615" alt="Architectures: x86_64, ARM64">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/velkchor/spotirs?style=for-the-badge&color=2EE89B&labelColor=111615&label=LICENSE" alt="MIT license"></a>
 </p>
@@ -27,6 +27,8 @@
   <a href="#sha-256-verification"><strong>SHA-256</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="LINUX.md"><strong>Linux Guide</strong></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="MACOS.md"><strong>macOS Guide</strong></a>
 </p>
 
 <br>
@@ -215,6 +217,16 @@ See [LINUX.md](LINUX.md) for runtime dependencies and local build steps.
 
 </details>
 <!-- downloads:end -->
+
+### macOS (Apple Silicon `arm64` · Intel `x86_64` · Universal)
+
+macOS `.dmg` and `.zip` packages target **macOS 12.0+** and are built on **Apple Silicon M2** via [`codemagic.yaml`](codemagic.yaml) (250 free minutes/month on Codemagic Personal Plan) — or locally via `./scripts/package-macos.sh`. When uploaded to a release, grab them from the [latest release page](https://github.com/velkchor/spotirs/releases/latest):
+
+- **Universal (`arm64 + x86_64`)**: `Spotirs-*-macos-universal.dmg` / `.zip`
+- **Apple Silicon (`M1/M2/M3/M4`)**: `Spotirs-*-macos-arm64.dmg` / `.zip`
+- **Intel (`x86_64`)**: `Spotirs-*-macos-x86_64.dmg` / `.zip`
+
+See [MACOS.md](MACOS.md) for ad-hoc signing notes and local build instructions.
 
 ## Package Managers
 
