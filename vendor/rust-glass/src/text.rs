@@ -259,6 +259,25 @@ impl TextEngine {
     pub fn new() -> Self {
         let mut db = fontdb::Database::new();
         db.load_system_fonts();
+        #[cfg(target_os = "android")]
+        {
+            if db.is_empty() {
+                db.load_fonts_dir("/system/fonts");
+            }
+            if db.is_empty() {
+                for p in [
+                    "/system/fonts/Roboto-Regular.ttf",
+                    "/system/fonts/Roboto-Medium.ttf",
+                    "/system/fonts/Roboto-Bold.ttf",
+                    "/system/fonts/RobotoStatic-Regular.ttf",
+                    "/system/fonts/DroidSans.ttf",
+                    "/system/fonts/NotoSans-Regular.ttf",
+                    "/system/fonts/DroidSansMono.ttf",
+                ] {
+                    let _ = db.load_font_file(p);
+                }
+            }
+        }
         let has =
             |db: &fontdb::Database, name: &str| db.faces().any(|f| f.families.iter().any(|x| x.0 == name));
         let pick =
@@ -272,18 +291,30 @@ impl TextEngine {
                 "Inter",
                 "Segoe UI Variable",
                 "Segoe UI",
+                "Roboto",
                 "Cantarell",
                 "Noto Sans",
                 "DejaVu Sans",
                 "Arial",
             ],
         )
-        .unwrap_or_else(|| "sans-serif".into());
+        .unwrap_or_else(|| {
+            db.faces()
+                .next()
+                .and_then(|f| f.families.first().map(|x| x.0.clone()))
+                .unwrap_or_else(|| "sans-serif".into())
+        });
         let mono = pick(
             &db,
-            &["SF Mono", "Cascadia Mono", "Consolas", "JetBrains Mono", "Menlo", "DejaVu Sans Mono"],
+            &["SF Mono", "Cascadia Mono", "Consolas", "JetBrains Mono", "Menlo", "DejaVu Sans Mono", "Droid Sans Mono"],
         )
         .unwrap_or_else(|| "monospace".into());
+        #[cfg(target_os = "android")]
+        {
+            db.set_sans_serif_family(&sans);
+            db.set_serif_family(&sans);
+            db.set_monospace_family(&mono);
+        }
         let mut fonts = FontSystem::new_with_locale_and_db("en-US".into(), db);
         let buffer = Buffer::new(&mut fonts, Metrics::new(16.0, 20.0));
         Self {
