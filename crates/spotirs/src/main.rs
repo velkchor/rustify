@@ -1,4 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#[cfg(target_os = "android")]
+mod android_bridge;
 mod app_icon;
 mod artist_modal;
 mod audio_enhance;
@@ -101,6 +103,33 @@ fn signed_out() -> PathBuf {
 }
 impl Spotirs {
     fn pump_tray(&mut self, mut ctx: Option<&mut Context>) {
+        #[cfg(target_os = "android")]
+        while let Some(cmd) = android_bridge::next_media_command() {
+            let Some(d) = self.desk.as_mut() else { continue };
+            match cmd {
+                android_bridge::MediaCommand::Play => {
+                    if !d.audio.is_playing() {
+                        d.toggle();
+                    }
+                }
+                android_bridge::MediaCommand::Pause => {
+                    if d.audio.is_playing() {
+                        d.toggle();
+                    }
+                }
+                android_bridge::MediaCommand::Toggle => d.toggle(),
+                android_bridge::MediaCommand::Next => d.skip(1),
+                android_bridge::MediaCommand::Previous => d.skip(-1),
+                android_bridge::MediaCommand::Stop => {
+                    if d.audio.is_playing() {
+                        d.toggle();
+                    }
+                }
+                android_bridge::MediaCommand::SeekTo(ms) => {
+                    d.player.send(PlayerCommand::SeekMs(ms as u64));
+                }
+            }
+        }
         while let Some(command) = tray::next() {
             let Some(d) = self.desk.as_mut() else { continue };
             match command {
@@ -537,6 +566,7 @@ impl App for Spotirs {
         true
     }
 }
+#[cfg(not(target_os = "android"))]
 fn main() -> Result<(), String> {
     #[cfg(windows)]
     if let Some(result) = setup::startup() {
@@ -579,6 +609,52 @@ fn main() -> Result<(), String> {
     );
     drop(instance);
     result
+}
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+fn android_main(android_app: rust_glass::winit::platform::android::activity::AndroidApp) {
+    android_logger::init_once(
+        android_logger::Config::default()
+            .with_max_level(log::LevelFilter::Info)
+            .with_tag("Spotirs"),
+    );
+    android_bridge::init(&android_app);
+    let rt = match tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(e) => {
+            log::error!("tokio runtime init failed: {e}");
+            return;
+        }
+    };
+    let _enter = rt.enter();
+    let app = Spotirs {
+        window: None,
+        auth: Auth::Start("Sign in to listen on this device."),
+        rx: mpsc::channel().1,
+        task: None,
+        desk: None,
+        glow: None,
+        login_since: None,
+        saved_accounts: Vec::new(),
+        last_icon: app_icon::load_saved_index(),
+    };
+    let saved_icon = app_icon::load_saved_index();
+    let options = Options {
+        title: app_icon::window_title(saved_icon).into(),
+        icon: None,
+        size: (1340., 844.),
+        min_size: (320., 480.),
+        ..Default::default()
+    };
+    if let Err(e) = rust_glass::run_android(options, app, android_app) {
+        log::error!("Spotirs android exit error: {e}");
+    }
+    android_bridge::stop_media_service();
 }
 
 struct Desk {

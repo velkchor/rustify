@@ -818,17 +818,70 @@ mod macos {
 #[cfg(target_os = "macos")]
 pub use macos::Media;
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "android")))]
 pub struct Media {
     pub direction: Arc<std::sync::atomic::AtomicI8>,
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "android")))]
 impl Media {
     pub fn start(_w: &Window, _player: &Player) -> Option<Self> {
         None
     }
     pub fn sync(&mut self, _a: &PlayerState) -> Result<(), ()> {
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "android")]
+pub struct Media {
+    pub direction: Arc<std::sync::atomic::AtomicI8>,
+    last_uri: String,
+    last_playing: bool,
+    last_pos_ms: u64,
+}
+
+#[cfg(target_os = "android")]
+impl Media {
+    pub fn start(_w: &Window, _player: &Player) -> Option<Self> {
+        Some(Self {
+            direction: Arc::new(std::sync::atomic::AtomicI8::new(0)),
+            last_uri: String::new(),
+            last_playing: false,
+            last_pos_ms: 0,
+        })
+    }
+    pub fn sync(&mut self, a: &PlayerState) -> Result<(), ()> {
+        let Some(song) = &a.now_playing else {
+            if !self.last_uri.is_empty() {
+                self.last_uri.clear();
+                self.last_playing = false;
+                self.last_pos_ms = 0;
+                crate::android_bridge::stop_media_service();
+            }
+            return Ok(());
+        };
+        let playing = a.is_playing();
+        let changed = self.last_uri != song.uri || self.last_playing != playing;
+        let jumped = self.last_pos_ms.abs_diff(a.position_ms) >= 1500;
+        if !changed && !jumped {
+            return Ok(());
+        }
+        self.last_uri = song.uri.clone();
+        self.last_playing = playing;
+        self.last_pos_ms = a.position_ms;
+        let album = song.album.as_ref().map(|al| al.name.as_str()).unwrap_or("");
+        let art_url = song.art.pick(500).unwrap_or_default();
+        crate::android_bridge::sync_media(
+            &song.title,
+            &song.artist_names,
+            album,
+            &art_url,
+            a.duration_ms,
+            a.position_ms,
+            playing,
+            true,
+        );
         Ok(())
     }
 }

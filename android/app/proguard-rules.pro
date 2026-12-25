@@ -1,0 +1,2 @@
+-keep class cc.spotirs.app.** { *; }
+-keep class com.google.androidgamesdk.** { *; }

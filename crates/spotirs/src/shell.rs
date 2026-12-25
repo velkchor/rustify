@@ -174,7 +174,23 @@ impl Desk {
             hint.or(color).unwrap_or_else(|| theme::color_to_u32(theme::accent())),
         );
         let style = theme::live();
-        let top = if self.v.fullscreen { 12. } else { 42. };
+        let [sa_top, sa_right, sa_bottom, sa_left] = rust_glass::safe_area();
+        #[cfg(target_os = "android")]
+        let tv_mode = crate::android_bridge::is_tv_mode();
+        #[cfg(not(target_os = "android"))]
+        let tv_mode = false;
+        let (ov_x, ov_y) = if tv_mode { (20., 14.) } else { (0., 0.) };
+        let pad_l = sa_left + ov_x;
+        let pad_r = sa_right + ov_x;
+        let pad_b = sa_bottom + ov_y;
+        let is_mobile_portrait = w < 640.;
+        let top = if self.v.fullscreen {
+            12. + sa_top + ov_y
+        } else if cfg!(target_os = "android") {
+            10. + sa_top + ov_y
+        } else {
+            42.
+        };
         let compact_target = w < 1010. || self.extra.compact;
         let fold = ctx
             .animate_bool(Id::new("side-fold"), compact_target, Tuning::new(0.22, 1.0))
@@ -183,40 +199,55 @@ impl Desk {
         let sw = wide_sw + (68. - wide_sw) * fold;
         let narrow = fold > 0.5;
         let bar_corner = theme::bar_corner(style.player_style);
-        let bar = if style.corner_style == 3 && style.player_style != 1 {
+        let nav_bar = if is_mobile_portrait {
+            Some(rect(pad_l + 10., h - pad_b - 66., (w - pad_l - pad_r - 20.).max(260.), 58.))
+        } else {
+            None
+        };
+        let bar = if let Some(nav) = nav_bar {
+            rect(pad_l + 10., nav.top() - 72., (w - pad_l - pad_r - 20.).max(260.), 64.)
+        } else if style.corner_style == 3 && style.player_style != 1 {
             // True compact centered macOS-style floating Dock bar
-            let bw = (w * 0.70).clamp(580., 920.).min(w - 48.);
-            rect((w - bw) * 0.5, h - 92., bw, 76.)
+            let bw = (w * 0.70).clamp(580., 920.).min(w - pad_l - pad_r - 48.);
+            rect(pad_l + (w - pad_l - pad_r - bw) * 0.5, h - pad_b - 92., bw, 76.)
         } else {
             match style.player_style {
                 // Docked edge-to-edge bottom bar
-                1 => rect(0., h - 90., w, 90.),
+                1 => rect(0., h - pad_b - 90., w, 90. + pad_b),
                 // Compact floating capsule bar
                 2 => {
-                    let bw = (w - 136.).clamp(600., 1080.).min(w - 32.);
-                    rect((w - bw) * 0.5, h - 94., bw, 78.)
+                    let bw = (w - pad_l - pad_r - 136.).clamp(600., 1080.).min(w - pad_l - pad_r - 32.);
+                    rect(pad_l + (w - pad_l - pad_r - bw) * 0.5, h - pad_b - 94., bw, 78.)
                 }
                 // Floating Glass dock (default)
                 _ => {
-                    let bw = (w - 32.).min(1610.);
-                    rect((w - bw) * 0.5, h - 108., bw, 94.)
+                    let bw = (w - pad_l - pad_r - 32.).min(1610.);
+                    rect(pad_l + (w - pad_l - pad_r - bw) * 0.5, h - pad_b - 108., bw, 94.)
                 }
             }
         };
         let pane = ctx
             .animate_bool(Id::new("drawer"), self.v.pane != Pane::None, Tuning::SMOOTH)
             .clamp(0., 1.);
-        let pw = (w * 0.28).clamp(314., 460.);
-        let (side, left, main_w) = if style.sidebar_right {
-            let s = rect(w - 16. - sw, top, sw, bar.top() - top - 14.);
-            let l = 24.;
+        let pw = if is_mobile_portrait {
+            (w - pad_l - pad_r - 20.).max(260.)
+        } else {
+            (w * 0.28).clamp(314., 460.)
+        };
+        let (side, left, main_w) = if is_mobile_portrait {
+            let s = rect(0., top, 0., (bar.top() - top - 14.).max(100.));
+            let l = pad_l + 10.;
+            (s, l, (w - pad_l - pad_r - 20.).max(200.))
+        } else if style.sidebar_right {
+            let s = rect(w - pad_r - 16. - sw, top, sw, bar.top() - top - 14.);
+            let l = pad_l + 24.;
             (s, l, (s.left() - l - 24.).max(200.))
         } else {
-            let s = rect(16., top, sw, bar.top() - top - 14.);
+            let s = rect(pad_l + 16., top, sw, bar.top() - top - 14.);
             let l = s.right() + 24.;
-            (s, l, (w - l - 26.).max(200.))
+            (s, l, (w - pad_r - l - 26.).max(200.))
         };
-        let main = rect(left, top + 59., main_w, bar.top() - top - 68.);
+        let main = rect(left, top + 59., main_w, (bar.top() - top - 68.).max(100.));
         let body = rect(left, main.top(), main.width(), main.height());
         let transition = self.v.transition;
         let reveal = matches!(transition, Transition::Reveal);
@@ -324,26 +355,28 @@ impl Desk {
                 }
             }
             let side_corner = theme::panel_corner(22.);
-            Panel::new("sidebar", side)
-                .presence(chrome)
-                .padding(11.)
-                .corner(side_corner)
-                .show(ctx, |ui| {
-                    let a = theme::sidebar_fill_alpha();
-                    let border_mul = if style.surface_style == 3 { 2.0 } else { 1.0 };
-                    let mut p = ui.painter();
-                    p.fill(side, side_corner, style.sidebar_tint.fade(a));
-                    p.stroke(
-                        side,
-                        side_corner,
-                        1.,
-                        style
-                            .border_tint
-                            .fade((style.border_alpha * border_mul).clamp(0.08, 0.55)),
-                    );
-                    drop(p);
-                    self.side(ui, narrow)
-                });
+            if !is_mobile_portrait {
+                Panel::new("sidebar", side)
+                    .presence(chrome)
+                    .padding(11.)
+                    .corner(side_corner)
+                    .show(ctx, |ui| {
+                        let a = theme::sidebar_fill_alpha();
+                        let border_mul = if style.surface_style == 3 { 2.0 } else { 1.0 };
+                        let mut p = ui.painter();
+                        p.fill(side, side_corner, style.sidebar_tint.fade(a));
+                        p.stroke(
+                            side,
+                            side_corner,
+                            1.,
+                            style
+                                .border_tint
+                                .fade((style.border_alpha * border_mul).clamp(0.08, 0.55)),
+                        );
+                        drop(p);
+                        self.side(ui, narrow)
+                    });
+            }
             self.toolbar(ctx, rect(left, top, main.width(), 52.), chrome);
         }
         if expand > 0.001 {
@@ -361,6 +394,29 @@ impl Desk {
             self.drawer(ctx, area, pane)
         }
         self.search_history(ctx, bar.top());
+        if let Some(nav) = nav_bar {
+            let nav_corner = theme::panel_corner(22.);
+            Panel::new("mobile-nav", nav)
+                .presence(chrome)
+                .padding(0.)
+                .corner(nav_corner)
+                .show(ctx, |ui| {
+                    let a = theme::sidebar_fill_alpha();
+                    let border_mul = if style.surface_style == 3 { 2.0 } else { 1.0 };
+                    let mut p = ui.painter();
+                    p.fill(nav, nav_corner, style.sidebar_tint.fade(a));
+                    p.stroke(
+                        nav,
+                        nav_corner,
+                        1.,
+                        style
+                            .border_tint
+                            .fade((style.border_alpha * border_mul).clamp(0.08, 0.55)),
+                    );
+                    drop(p);
+                    self.mobile_nav(ui, nav);
+                });
+        }
         Panel::new("player", bar)
             .padding(0.)
             .corner(bar_corner)
@@ -373,14 +429,18 @@ impl Desk {
                     .fade((style.border_alpha * border_mul).clamp(0.10, 0.58));
                 let mut p = ui.painter();
                 p.fill(bar, bar_corner, tint.fade(fill_a));
-                if style.player_style == 1 {
+                if style.player_style == 1 && !is_mobile_portrait {
                     // Docked bar: crisp top hairline only (no off-screen side/bottom borders).
                     p.fill(rect(bar.left(), bar.top(), bar.width(), 1.), 0., border_col);
                 } else {
                     p.stroke(bar, bar_corner, 1., border_col);
                 }
                 drop(p);
-                self.bar(ui, bar)
+                if is_mobile_portrait {
+                    self.mobile_mini_player(ui, bar)
+                } else {
+                    self.bar(ui, bar)
+                }
             });
         self.dj_panel(ctx);
         self.menu(ctx);
@@ -991,6 +1051,92 @@ impl Desk {
                 })
             }
         }
+    }
+    fn mobile_nav(&mut self, ui: &mut Ui, a: Rect) {
+        let items = [
+            (Icon::Home, i18n::tr("Home"), Route::home(), matches!(self.route, Route::Home(_))),
+            (Icon::Search, i18n::tr("Search"), Route::Search(String::new()), matches!(self.route, Route::Search(_))),
+            (Icon::Library, i18n::tr("Library"), Route::library(), matches!(self.route, Route::Library(_))),
+            (Icon::Heart, i18n::tr("Likes"), Route::Item("liked".into(), 0), matches!(&self.route, Route::Item(u, _) if u == "liked")),
+            (Icon::Gear, i18n::tr("Settings"), Route::Settings, self.route == Route::Settings),
+        ];
+        let style = theme::live();
+        let slot_w = a.width() / items.len() as f32;
+        for (idx, (ic, label, route, on)) in items.into_iter().enumerate() {
+            let b = rect(a.left() + idx as f32 * slot_w, a.top(), slot_w, a.height());
+            let (r, h) = hit(ui, ("mnav", idx), b, label);
+            let col = if on {
+                if ic == Icon::Heart { PINK } else { style.accent }
+            } else {
+                MUTED.lerp(WHITE, h)
+            };
+            ui.painter().icon(vec2(b.center().x, b.top() + 22.), 21., ic, col);
+            text(
+                ui,
+                rect(b.left() + 2., b.top() + 36., b.width() - 4., 18.),
+                label,
+                10.5,
+                if on { Weight::Semibold } else { Weight::Regular },
+                if on { WHITE } else { MUTED },
+            );
+            if r.clicked() {
+                self.v.expanded = false;
+                self.go(route);
+            }
+        }
+    }
+
+    fn mobile_mini_player(&mut self, ui: &mut Ui, a: Rect) {
+        let audio = self.audio.clone();
+        let style = theme::live();
+        let cov_sz = 44.;
+        let cover = rect(a.left() + 10., a.center().y - cov_sz * 0.5, cov_sz, cov_sz);
+        let right_pad = 104.;
+        let tx = cover.right() + 10.;
+        let tw = (a.right() - right_pad - tx).max(40.);
+        if let Some(t) = &audio.now_playing {
+            self.cover(ui, cover, &t.art, false, Icon::Music);
+            text(ui, rect(tx, a.top() + 12., tw, 22.), &t.title, 13.5, Weight::Semibold, WHITE);
+            text(ui, rect(tx, a.top() + 33., tw, 18.), &t.artist_names, 11.5, Weight::Regular, MUTED);
+            if a.duration_bar_eligible(&audio) {
+                let frac = (audio.position_ms as f32 / audio.duration_ms.max(1) as f32).clamp(0., 1.);
+                let track_r = rect(a.left() + 12., a.bottom() - 4., a.width() - 24., 2.5);
+                let mut p = ui.painter();
+                p.fill(track_r, 2., Color::white(0.16));
+                p.fill(rect(track_r.left(), track_r.top(), track_r.width() * frac, 2.5), 2., style.accent);
+            }
+        } else {
+            ui.painter().fill(cover, theme::corner(10.), Color::white(0.08));
+            text(ui, rect(tx, a.top() + 20., tw, 22.), i18n::tr("Not playing"), 13.5, Weight::Medium, MUTED);
+        }
+        let expand_area = rect(a.left(), a.top(), (a.width() - right_pad).max(80.), a.height());
+        if hit(ui, "mini-expand", expand_area, i18n::tr("Now Playing")).0.clicked() && audio.now_playing.is_some() {
+            self.v.expanded = true;
+            self.v.stage.reset = true;
+        }
+        let play_r = rect(a.right() - 92., a.center().y - 20., 40., 40.);
+        if icon(
+            ui,
+            "mini-play",
+            play_r,
+            if audio.is_playing() { Icon::Pause } else { Icon::Play },
+            i18n::tr("Play / Pause"),
+            true,
+        ) {
+            self.toggle();
+        }
+        let next_r = rect(a.right() - 48., a.center().y - 20., 40., 40.);
+        if icon(ui, "mini-next", next_r, Icon::Forward, i18n::tr("Next"), false) {
+            self.skip(1);
+        }
+    }
+}
+trait DurationBarExt {
+    fn duration_bar_eligible(&self, state: &PlayerState) -> bool;
+}
+impl DurationBarExt for Rect {
+    fn duration_bar_eligible(&self, state: &PlayerState) -> bool {
+        state.duration_ms > 0
     }
 }
 fn nav(ui: &mut Ui, key: usize, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bool {

@@ -506,8 +506,8 @@ fn stage_update(
     Ok(StagedUpdate {
         install: StagedInstall::ReplaceExe {
             stage,
-            target,
-            spawn: target.clone(),
+            target: target.clone(),
+            spawn: target,
             user_desktop: desktop,
         },
         cleanup: true,
