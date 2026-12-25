@@ -100,8 +100,54 @@ jobs:
             dist/linux/Spotirs-*-linux-${{ matrix.arch }}
             dist/linux/SHA256SUMS-linux-${{ matrix.arch }}.txt
 
+  macos:
+    needs: version
+    runs-on: macos-15
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-all
+      - name: Build Apple Silicon (arm64) & Intel (x86_64) + Universal binaries
+        run: |
+          cargo build --release --target aarch64-apple-darwin --workspace
+          cargo build --release --target x86_64-apple-darwin --workspace
+          mkdir -p dist/mac
+          lipo -create -output dist/mac/Spotirs-universal \
+            target/aarch64-apple-darwin/release/Spotirs \
+            target/x86_64-apple-darwin/release/Spotirs
+          lipo -create -output dist/mac/spotirs-cli-universal \
+            target/aarch64-apple-darwin/release/spotirs-cli \
+            target/x86_64-apple-darwin/release/spotirs-cli
+          lipo -info dist/mac/Spotirs-universal
+      - name: Package & verify SHA-256 (arm64, x86_64, universal)
+        run: |
+          chmod +x scripts/package-macos.sh
+          VERSION="${{ needs.version.outputs.version }}"
+          VERSION="$VERSION" ARCH=arm64 ./scripts/package-macos.sh \
+            target/aarch64-apple-darwin/release/Spotirs \
+            target/aarch64-apple-darwin/release/spotirs-cli
+          VERSION="$VERSION" ARCH=x86_64 ./scripts/package-macos.sh \
+            target/x86_64-apple-darwin/release/Spotirs \
+            target/x86_64-apple-darwin/release/spotirs-cli
+          VERSION="$VERSION" ARCH=universal ./scripts/package-macos.sh \
+            dist/mac/Spotirs-universal \
+            dist/mac/spotirs-cli-universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-all
+          path: |
+            dist/macos/Spotirs-*-macos-*.dmg
+            dist/macos/Spotirs-*-macos-*.zip
+            dist/macos/SHA256SUMS-macos-*.txt
+
   release:
-    needs: [version, windows, linux]
+    needs: [version, windows, linux, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
