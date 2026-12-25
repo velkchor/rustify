@@ -64,6 +64,6 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.games:games-activity:3.0.5")
+    implementation("androidx.games:games-activity:4.4.0")
     implementation("androidx.media:media:1.7.0")
 }
