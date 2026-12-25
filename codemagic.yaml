@@ -1,0 +1,74 @@
+workflows:
+  macos-release:
+    name: Spotirs macOS (arm64 + x86_64 + Universal)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      vars:
+        MACOSX_DEPLOYMENT_TARGET: "12.0"
+        # Optional: add GH_TOKEN in Codemagic Environment Variables to auto-upload to GitHub Releases.
+    triggering:
+      events:
+        - tag
+      branch_patterns:
+        - pattern: 'v*'
+          include: true
+    cache:
+      cache_paths:
+        - $HOME/.cargo/registry
+        - $HOME/.cargo/git
+        - target
+    scripts:
+      - name: Install Rust toolchain and targets
+        script: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build Apple Silicon (arm64), Intel (x86_64), and Universal binaries
+        script: |
+          source "$HOME/.cargo/env"
+          cargo build --release --target aarch64-apple-darwin --workspace
+          cargo build --release --target x86_64-apple-darwin --workspace
+          mkdir -p dist/mac
+          lipo -create -output dist/mac/Spotirs-universal \
+            target/aarch64-apple-darwin/release/Spotirs \
+            target/x86_64-apple-darwin/release/Spotirs
+          lipo -create -output dist/mac/spotirs-cli-universal \
+            target/aarch64-apple-darwin/release/spotirs-cli \
+            target/x86_64-apple-darwin/release/spotirs-cli
+          lipo -info dist/mac/Spotirs-universal
+      - name: Package & verify SHA-256 (arm64, x86_64, universal)
+        script: |
+          VERSION="$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)"
+          chmod +x scripts/package-macos.sh
+          VERSION="$VERSION" ARCH=arm64 ./scripts/package-macos.sh \
+            target/aarch64-apple-darwin/release/Spotirs \
+            target/aarch64-apple-darwin/release/spotirs-cli
+          VERSION="$VERSION" ARCH=x86_64 ./scripts/package-macos.sh \
+            target/x86_64-apple-darwin/release/Spotirs \
+            target/x86_64-apple-darwin/release/spotirs-cli
+          VERSION="$VERSION" ARCH=universal ./scripts/package-macos.sh \
+            dist/mac/Spotirs-universal \
+            dist/mac/spotirs-cli-universal
+      - name: Upload macOS assets to GitHub Release (if GH_TOKEN set)
+        script: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "GH_TOKEN not set; skipping GitHub Release upload (artifacts still downloadable in Codemagic)."
+            exit 0
+          fi
+          VERSION="$(grep '^version = "' Cargo.toml | head -1 | cut -d'"' -f2)"
+          TAG="v${VERSION}"
+          if ! command -v gh >/dev/null 2>&1; then
+            brew install gh
+          fi
+          gh release upload "$TAG" \
+            dist/macos/Spotirs-*-macos-*.dmg \
+            dist/macos/Spotirs-*-macos-*.zip \
+            dist/macos/SHA256SUMS-macos-*.txt \
+            --clobber --repo velkchor/spotirs
+    artifacts:
+      - dist/macos/Spotirs-*-macos-*.dmg
+      - dist/macos/Spotirs-*-macos-*.zip
+      - dist/macos/SHA256SUMS-macos-*.txt
