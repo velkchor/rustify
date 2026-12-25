@@ -132,28 +132,38 @@
 <!-- downloads:start -->
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="44%">
+    <td align="center" valign="top" width="32%">
       <br>
       <img src="docs/downloads/windows.svg" width="56" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Setup</sub><br><br>
-      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Spotirs for Windows"></a>
+      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Windows"></a>
       <br><br>
       <b>Setup Installer</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64-Setup.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-arm64-Setup.exe">ARM64</a><br>
       <b>Portable EXE</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-arm64.exe">ARM64</a><br><br>
       <a href="#package-managers">Install via Scoop / winget</a>
     </td>
-    <td align="center" valign="top" width="56%">
+    <td align="center" valign="top" width="42%">
       <br>
       <img src="docs/downloads/linux.svg" width="56" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 &amp; ARM64 (aarch64) · glibc 2.39+</sub><br><br>
-      <b>Ubuntu / Debian / Mint / Pop!_OS</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_amd64.deb">x64 DEB</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_arm64.deb">ARM64 DEB</a><br>
-      <b>Fedora / RHEL / openSUSE</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.x86_64.rpm">x64 RPM</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.aarch64.rpm">ARM64 RPM</a><br>
-      <b>Arch / Manjaro / EndeavourOS</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-x86_64.pkg.tar.zst">x64 PKG</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-aarch64.pkg.tar.zst">ARM64 PKG</a><br>
-      <b>Universal (All Distros)</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-x86_64.AppImage">x64 AppImage</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-aarch64.AppImage">ARM64 AppImage</a><br>
-      <b>Portable + install.sh</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
-      <b>Standalone Binary</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-aarch64">ARM64</a>
+      <b>Ubuntu / Debian</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_amd64.deb">x64 DEB</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_arm64.deb">ARM64 DEB</a><br>
+      <b>Fedora / RHEL</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.x86_64.rpm">x64 RPM</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.aarch64.rpm">ARM64 RPM</a><br>
+      <b>Arch / Manjaro</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-x86_64.pkg.tar.zst">x64 PKG</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-aarch64.pkg.tar.zst">ARM64 PKG</a><br>
+      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-x86_64.AppImage">x64 AppImage</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-aarch64.AppImage">ARM64 AppImage</a><br>
+      <b>Portable</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
+      <b>Binary</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-aarch64">ARM64</a>
+    </td>
+    <td align="center" valign="top" width="26%">
+      <br>
+      <strong>macOS</strong><br>
+      <sub>12.0+ · Apple Silicon &amp; Intel</sub><br><br>
+      <a href="https://github.com/velkchor/spotirs/releases/latest"><strong>Latest DMG / ZIP</strong></a><br><br>
+      <b>Universal</b> · <code>arm64 + x86_64</code><br>
+      <b>Apple Silicon</b> · <code>M1–M4 (arm64)</code><br>
+      <b>Intel Mac</b> · <code>x86_64</code><br><br>
+      <sub>Built via <a href="codemagic.yaml">Codemagic M2</a><br><a href="MACOS.md">macOS Guide</a></sub>
     </td>
   </tr>
 </table>
@@ -218,16 +228,6 @@ See [LINUX.md](LINUX.md) for runtime dependencies and local build steps.
 </details>
 <!-- downloads:end -->
 
-### macOS (Apple Silicon `arm64` · Intel `x86_64` · Universal)
-
-macOS `.dmg` and `.zip` packages target **macOS 12.0+** and are built on **Apple Silicon M2** via [`codemagic.yaml`](codemagic.yaml) (250 free minutes/month on Codemagic Personal Plan) — or locally via `./scripts/package-macos.sh`. When uploaded to a release, grab them from the [latest release page](https://github.com/velkchor/spotirs/releases/latest):
-
-- **Universal (`arm64 + x86_64`)**: `Spotirs-*-macos-universal.dmg` / `.zip`
-- **Apple Silicon (`M1/M2/M3/M4`)**: `Spotirs-*-macos-arm64.dmg` / `.zip`
-- **Intel (`x86_64`)**: `Spotirs-*-macos-x86_64.dmg` / `.zip`
-
-See [MACOS.md](MACOS.md) for ad-hoc signing notes and local build instructions.
-
 ## Package Managers
 
 Verified manifests with up-to-date SHA-256 hashes are included in [`packaging/`](packaging/):
@@ -285,7 +285,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Spotirs-0.8.0-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Spotirs-7.0.3-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 ## Keyboard Shortcuts & Building from Source
@@ -327,6 +327,12 @@ Tokens, listening stats, playlist backups, and preferences are stored strictly l
 
 - **Windows**: `%LOCALAPPDATA%\spotirs`
 - **Linux**: `~/.local/share/spotirs` (`$XDG_DATA_HOME/spotirs`)
+
+## Contributors
+
+- **[velkchor](https://github.com/velkchor)** — Creator & maintainer
+- **Gemini** (Google DeepMind) — Engineering & UI co-author
+- **Claude** (Anthropic) — Engineering co-author
 
 ## License & Third-Party Notices
 

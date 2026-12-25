@@ -1,62 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="220" viewBox="0 0 1200 220" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="220" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#090B0E"/>
-      <stop offset="55%" stop-color="#0D1412"/>
-      <stop offset="100%" stop-color="#090B0E"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#07090B"/>
+      <stop offset="50%" stop-color="#0B1411"/>
+      <stop offset="100%" stop-color="#06080A"/>
     </linearGradient>
-    <radialGradient id="glow1" cx="50%" cy="0%" r="65%">
-      <stop offset="0%" stop-color="#2EE89B" stop-opacity="0.24"/>
-      <stop offset="60%" stop-color="#10B981" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#090B0E" stop-opacity="0"/>
+    <radialGradient id="spot1" cx="78%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#2EE89B" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#10B981" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#07090B" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="accentLine" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2EE89B" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#2EE89B" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#2EE89B" stop-opacity="0"/>
+    <radialGradient id="spot2" cx="16%" cy="0%" r="45%">
+      <stop offset="0%" stop-color="#2EE89B" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#07090B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1200" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2EE89B" stop-opacity="0.35"/>
+      <stop offset="45%" stop-color="#2EE89B" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.32"/>
     </linearGradient>
-    <linearGradient id="wordmark" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#C8F7E3"/>
+      <stop offset="100%" stop-color="#BCEFD9"/>
     </linearGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#2EE89B" stroke-opacity="0.045" stroke-width="1"/>
-    </pattern>
   </defs>
 
-  <rect width="1200" height="220" rx="20" fill="url(#bg)"/>
-  <rect width="1200" height="220" rx="20" fill="url(#grid)"/>
-  <rect width="1200" height="220" rx="20" fill="url(#glow1)"/>
-  <rect x="0.75" y="0.75" width="1198.5" height="218.5" rx="19.25" stroke="#2EE89B" stroke-opacity="0.22" stroke-width="1.5"/>
-  <rect x="140" y="0" width="920" height="2" fill="url(#accentLine)"/>
+  <rect width="1200" height="240" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="240" rx="22" fill="url(#spot1)"/>
+  <rect width="1200" height="240" rx="22" fill="url(#spot2)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="238.5" rx="21.25" stroke="url(#rim)" stroke-width="1.5"/>
 
-  <!-- Subtle equalizer spectrum bars left & right -->
-  <g fill="#2EE89B" fill-opacity="0.16">
-    <rect x="64" y="126" width="6" height="34" rx="3"/>
-    <rect x="78" y="102" width="6" height="58" rx="3"/>
-    <rect x="92" y="82" width="6" height="78" rx="3"/>
-    <rect x="106" y="112" width="6" height="48" rx="3"/>
-    <rect x="120" y="92" width="6" height="68" rx="3"/>
-    <rect x="134" y="132" width="6" height="28" rx="3"/>
-
-    <rect x="1060" y="132" width="6" height="28" rx="3"/>
-    <rect x="1074" y="92" width="6" height="68" rx="3"/>
-    <rect x="1088" y="112" width="6" height="48" rx="3"/>
-    <rect x="1102" y="82" width="6" height="78" rx="3"/>
-    <rect x="1116" y="102" width="6" height="58" rx="3"/>
-    <rect x="1130" y="126" width="6" height="34" rx="3"/>
+  <!-- Subtle diagonal acoustic rings on the right -->
+  <g stroke="#2EE89B" fill="none" stroke-linecap="round">
+    <circle cx="965" cy="120" r="140" stroke-opacity="0.07" stroke-width="1.2"/>
+    <circle cx="965" cy="120" r="106" stroke-opacity="0.12" stroke-width="1.2"/>
+    <circle cx="965" cy="120" r="74" stroke-opacity="0.18" stroke-width="1.6"/>
+    <path d="M902 104 Q965 76 1028 104" stroke-opacity="0.75" stroke-width="8"/>
+    <path d="M916 124 Q965 103 1014 124" stroke-opacity="0.58" stroke-width="6.5"/>
+    <path d="M929 142 Q965 128 1001 142" stroke-opacity="0.42" stroke-width="5"/>
   </g>
 
-  <!-- Pill Eyebrow -->
-  <rect x="444" y="34" width="312" height="26" rx="13" fill="#2EE89B" fill-opacity="0.10" stroke="#2EE89B" stroke-opacity="0.35" stroke-width="1"/>
-  <text x="600" y="51" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#2EE89B">ZERO-ELECTRON  ·  NATIVE RUST</text>
+  <!-- Left editorial content -->
+  <g transform="translate(68, 0)">
+    <rect x="0" y="38" width="248" height="24" rx="12" fill="#2EE89B" fill-opacity="0.10" stroke="#2EE89B" stroke-opacity="0.34" stroke-width="1"/>
+    <circle cx="14" cy="50" r="3.5" fill="#2EE89B"/>
+    <text x="26" y="54" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4" fill="#2EE89B">ZERO-ELECTRON · NATIVE RUST</text>
 
-  <!-- Title -->
-  <text x="600" y="122" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5" fill="url(#wordmark)">Spotirs</text>
+    <text x="0" y="128" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="url(#titleGrad)">Spotirs</text>
 
-  <!-- Tagline -->
-  <text x="600" y="160" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" fill="#A1B0AA">60 FPS wgpu Liquid Glass Spotify Desktop Client  ·  30 Aeri Themes  ·  Instant Wrapped  ·  Pro EQ</text>
+    <text x="2" y="164" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" fill="#B2C2BC">Fast wgpu Liquid Glass Spotify client · 36 Themes · 12-Band Pro EQ · 81 Languages</text>
 
-  <!-- Bottom micro-specs -->
-  <text x="600" y="192" text-anchor="middle" font-family="Consolas, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#5D736B">Windows x64 / ARM64   •   Linux x86_64 / ARM64   •   Last.fm &amp; ListenBrainz   •   SHA-256 Verified</text>
+    <text x="2" y="198" font-family="Consolas, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#6D867C">Windows (x64/ARM64)  ·  Linux (x86_64/ARM64)  ·  macOS (Universal/arm64/x86_64)  ·  30–Unlimited FPS</text>
+  </g>
 </svg>
