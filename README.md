@@ -171,10 +171,12 @@
       <img src="docs/downloads/android.svg" width="56" alt=""><br>
       <strong>Android</strong><br>
       <sub>8.0+ · Phone, Tablet &amp; TV</sub><br><br>
-      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-universal.apk"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Android"></a>
+      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-arm64-v8a.apk"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Android"></a>
       <br><br>
-      <b>Universal APK</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-universal.apk">All ABIs</a><br>
-      <sub><code>arm64-v8a</code> · <code>armeabi-v7a</code><br><code>x86_64</code> · <code>x86</code></sub><br><br>
+      <b>ARM64</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-arm64-v8a.apk">arm64-v8a</a><br>
+      <b>ARMv7</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-armeabi-v7a.apk">armeabi-v7a</a><br>
+      <b>x86_64</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-x86_64.apk">x86_64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-x86.apk">x86</a><br>
+      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-universal.apk">All ABIs</a><br><br>
       <sub>Portrait · Landscape · Leanback TV</sub>
     </td>
   </tr>
