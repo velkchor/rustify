@@ -178,10 +178,10 @@ Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-
       <img src="docs/downloads/windows.svg" width="56" alt=""><br>
       <strong>Windows</strong><br>
       <sub>x64 · Setup</sub><br><br>
-      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Windows"></a>
+      <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Windows"></a>
       <br><br>
-      <b>Setup Installer</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64-Setup.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-arm64-Setup.exe">ARM64</a><br>
-      <b>Portable EXE</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-arm64.exe">ARM64</a><br><br>
+      <b>Setup Installer</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-windows-x86_64-Setup.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-windows-arm64-Setup.exe">ARM64</a><br>
+      <b>Portable EXE</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-windows-x86_64.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-windows-arm64.exe">ARM64</a><br><br>
       <a href="#package-managers">Install via Scoop / winget</a>
     </td>
     <td align="center" valign="top" width="32%">
@@ -189,12 +189,12 @@ Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-
       <img src="docs/downloads/linux.svg" width="56" alt=""><br>
       <strong>Linux</strong><br>
       <sub>x86_64 &amp; ARM64 (aarch64) · glibc 2.39+</sub><br><br>
-      <b>Ubuntu / Debian</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_amd64.deb">x64 DEB</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_arm64.deb">ARM64 DEB</a><br>
-      <b>Fedora / RHEL</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.x86_64.rpm">x64 RPM</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.aarch64.rpm">ARM64 RPM</a><br>
-      <b>Arch / Manjaro</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-x86_64.pkg.tar.zst">x64 PKG</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-aarch64.pkg.tar.zst">ARM64 PKG</a><br>
-      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-x86_64.AppImage">x64 AppImage</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-aarch64.AppImage">ARM64 AppImage</a><br>
-      <b>Portable</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
-      <b>Binary</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-aarch64">ARM64</a>
+      <b>Ubuntu / Debian</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs_8.0.0_amd64.deb">x64 DEB</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs_8.0.0_arm64.deb">ARM64 DEB</a><br>
+      <b>Fedora / RHEL</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1.x86_64.rpm">x64 RPM</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1.aarch64.rpm">ARM64 RPM</a><br>
+      <b>Arch / Manjaro</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1-x86_64.pkg.tar.zst">x64 PKG</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1-aarch64.pkg.tar.zst">ARM64 PKG</a><br>
+      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-x86_64.AppImage">x64 AppImage</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-aarch64.AppImage">ARM64 AppImage</a><br>
+      <b>Portable</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
+      <b>Binary</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-linux-aarch64">ARM64</a>
     </td>
     <td align="center" valign="top" width="21%">
       <br>
@@ -224,8 +224,8 @@ Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-
 </table>
 
 <p align="center">
-  <a href="https://github.com/velkchor/spotirs/releases/tag/v7.0.3"><strong>Spotirs 7.0.3</strong></a>
-  &nbsp;·&nbsp; <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/SHA256SUMS.txt">SHA-256 checksums</a>
+  <a href="https://github.com/velkchor/spotirs/releases/tag/v8.0.0"><strong>Spotirs 8.0.0</strong></a>
+  &nbsp;·&nbsp; <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/SHA256SUMS.txt">SHA-256 checksums</a>
 </p>
 
 <details>
@@ -235,46 +235,46 @@ Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-
 
 ```sh
 # x86_64
-curl -fLO https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_amd64.deb && sudo apt install ./spotirs_7.0.3_amd64.deb
+curl -fLO https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs_8.0.0_amd64.deb && sudo apt install ./spotirs_8.0.0_amd64.deb
 
 # ARM64
-curl -fLO https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs_7.0.3_arm64.deb && sudo apt install ./spotirs_7.0.3_arm64.deb
+curl -fLO https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs_8.0.0_arm64.deb && sudo apt install ./spotirs_8.0.0_arm64.deb
 ```
 
 **Fedora / RHEL / Rocky / openSUSE**
 
 ```sh
 # x86_64
-curl -fLO https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.x86_64.rpm && sudo dnf install ./spotirs-7.0.3-1.x86_64.rpm
+curl -fLO https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1.x86_64.rpm && sudo dnf install ./spotirs-8.0.0-1.x86_64.rpm
 
 # ARM64
-curl -fLO https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1.aarch64.rpm && sudo dnf install ./spotirs-7.0.3-1.aarch64.rpm
+curl -fLO https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1.aarch64.rpm && sudo dnf install ./spotirs-8.0.0-1.aarch64.rpm
 ```
 
 **Arch Linux / Manjaro / EndeavourOS / CachyOS**
 
 ```sh
 # x86_64
-curl -fLO https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-x86_64.pkg.tar.zst && sudo pacman -U ./spotirs-7.0.3-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./spotirs-8.0.0-1-x86_64.pkg.tar.zst
 
 # ARM64
-curl -fLO https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-1-aarch64.pkg.tar.zst && sudo pacman -U ./spotirs-7.0.3-1-aarch64.pkg.tar.zst
+curl -fLO https://github.com/velkchor/spotirs/releases/download/v8.0.0/spotirs-8.0.0-1-aarch64.pkg.tar.zst && sudo pacman -U ./spotirs-8.0.0-1-aarch64.pkg.tar.zst
 ```
 
 **AppImage (Any distro — no root required)**
 
 ```sh
 # x86_64
-curl -fLo Spotirs.AppImage https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-x86_64.AppImage && chmod +x Spotirs.AppImage && ./Spotirs.AppImage
+curl -fLo Spotirs.AppImage https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-x86_64.AppImage && chmod +x Spotirs.AppImage && ./Spotirs.AppImage
 
 # ARM64
-curl -fLo Spotirs.AppImage https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-aarch64.AppImage && chmod +x Spotirs.AppImage && ./Spotirs.AppImage
+curl -fLo Spotirs.AppImage https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-aarch64.AppImage && chmod +x Spotirs.AppImage && ./Spotirs.AppImage
 ```
 
 **Portable archive (`install.sh` per-user setup)**
 
 ```sh
-# Extract spotirs-7.0.3-linux-x86_64.tar.gz (or aarch64) and run:
+# Extract spotirs-8.0.0-linux-x86_64.tar.gz (or aarch64) and run:
 ./install.sh
 ```
 
@@ -340,7 +340,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\Spotirs-7.0.3-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\Spotirs-8.0.0-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 ## Keyboard Shortcuts & Building from Source

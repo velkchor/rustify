@@ -117,7 +117,7 @@ fn lrc_or_plain(raw: &str, provider: &str) -> Option<Lyrics> {
 
 fn http_client() -> Option<reqwest::Client> {
     reqwest::Client::builder()
-        .user_agent("Spotirs/7.0.3 (https://github.com/velkchor/spotirs)")
+        .user_agent("Spotirs/8.0.0 (https://github.com/velkchor/spotirs)")
         .timeout(std::time::Duration::from_secs(6))
         .build()
         .ok()

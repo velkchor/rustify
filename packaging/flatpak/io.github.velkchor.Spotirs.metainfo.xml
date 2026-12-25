@@ -25,7 +25,7 @@
   <url type="homepage">https://github.com/velkchor/spotirs</url>
   <url type="bugtracker">https://github.com/velkchor/spotirs/issues</url>
   <releases>
-    <release version="7.0.3" date="2026-12-25"/>
+    <release version="8.0.0" date="2026-12-25"/>
     <release version="7.0.1" date="2026-12-24"/>
     <release version="0.8.7" date="2026-12-24"/>
     <release version="0.8.6" date="2026-12-24"/>
