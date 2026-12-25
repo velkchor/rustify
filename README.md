@@ -201,10 +201,10 @@ Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-
       <img src="docs/downloads/macos.svg" width="56" alt=""><br>
       <strong>macOS</strong><br>
       <sub>12.0+ · Apple Silicon &amp; Intel</sub><br><br>
-      <a href="https://github.com/velkchor/spotirs/releases/latest"><strong>Latest DMG / ZIP</strong></a><br><br>
-      <b>Universal</b> · <code>arm64 + x86_64</code><br>
-      <b>Apple Silicon</b> · <code>M1–M4 (arm64)</code><br>
-      <b>Intel Mac</b> · <code>x86_64</code><br><br>
+      <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-macos-universal.dmg"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for macOS"></a><br><br>
+      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-macos-universal.dmg">DMG</a><br>
+      <b>Apple Silicon</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-macos-arm64.dmg">M1–M4</a><br>
+      <b>Intel Mac</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-macos-x86_64.dmg">x86_64</a><br><br>
       <sub>Built via <a href="codemagic.yaml">Codemagic M2</a><br><a href="MACOS.md">macOS Guide</a></sub>
     </td>
     <td align="center" valign="top" width="23%">
