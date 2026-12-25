@@ -157,6 +157,7 @@
     </td>
     <td align="center" valign="top" width="26%">
       <br>
+      <img src="docs/downloads/macos.svg" width="56" alt=""><br>
       <strong>macOS</strong><br>
       <sub>12.0+ · Apple Silicon &amp; Intel</sub><br><br>
       <a href="https://github.com/velkchor/spotirs/releases/latest"><strong>Latest DMG / ZIP</strong></a><br><br>
