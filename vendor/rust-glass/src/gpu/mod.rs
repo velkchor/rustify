@@ -1230,6 +1230,47 @@ impl Renderer {
         }
     }
 
+    /// Restores an RGBA8 image under its exact existing [`ImageId`] (used after
+    /// Android surface/device recreation on resume).
+    #[cfg(target_os = "android")]
+    pub(crate) fn add_image_with_id(&mut self, id: ImageId, w: u32, h: u32, rgba: &[u8]) {
+        if id.0 == 0 || rgba.len() != (w * h * 4) as usize {
+            return;
+        }
+        let levels = 32 - w.max(h).max(1).leading_zeros();
+        let t = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("image"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: levels,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        self.write_texture(&t, 0, 0, 0, w, h, 4, rgba);
+        let (mut lw, mut lh) = (w, h);
+        let mut level: Vec<u8> = Vec::new();
+        for m in 1..levels {
+            let src: &[u8] = if m == 1 { rgba } else { &level };
+            let (nw, nh, next) = halve(src, lw, lh);
+            self.write_texture(&t, m, 0, 0, nw, nh, 4, &next);
+            (lw, lh, level) = (nw, nh, next);
+        }
+        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("image"),
+            layout: &self.image_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(&t.create_view(&Default::default())),
+            }],
+        });
+        self.images.insert(id.0, (t, group));
+        if id.0 >= self.next_image {
+            self.next_image = id.0 + 1;
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn write_texture(
         &self,

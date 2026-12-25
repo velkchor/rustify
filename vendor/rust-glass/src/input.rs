@@ -162,7 +162,7 @@ impl Input {
                     self.pointer = Some(*p);
                 }
                 Event::PointerLeft => {
-                    if !self.down {
+                    if !self.down && !self.released && !self.deferred_up {
                         self.pointer = None;
                     }
                 }

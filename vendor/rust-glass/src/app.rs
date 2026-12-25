@@ -319,6 +319,8 @@ struct Host<A: App> {
     window_dark: Option<bool>,
     did_setup: bool,
     touch: Option<TouchState>,
+    #[cfg(target_os = "android")]
+    saved_images: std::collections::HashMap<crate::paint::ImageId, (u32, u32, Vec<u8>)>,
 }
 
 /// Opens a window and runs `app` until the window closes.
@@ -350,6 +352,8 @@ pub fn run(options: Options, app: impl App + 'static) -> Result<(), String> {
         window_dark: None,
         did_setup: false,
         touch: None,
+        #[cfg(target_os = "android")]
+        saved_images: std::collections::HashMap::new(),
     };
     el.run_app(&mut host).map_err(|e| e.to_string())?;
     match host.error {
@@ -394,6 +398,8 @@ pub fn run_android(
         window_dark: None,
         did_setup: false,
         touch: None,
+        #[cfg(target_os = "android")]
+        saved_images: std::collections::HashMap::new(),
     };
     el.run_app(&mut host).map_err(|e| e.to_string())?;
     match host.error {
@@ -471,7 +477,17 @@ impl<A: App> Host<A> {
             if o.vsync { wgpu::PresentMode::AutoVsync } else { wgpu::PresentMode::AutoNoVsync };
         config.desired_maximum_frame_latency = 1;
         if !cpu { surface.configure(&gpu.device, &config); }
+        #[cfg(not(target_os = "android"))]
         let renderer = (!cpu).then(|| Renderer::new(&gpu, format));
+        #[cfg(target_os = "android")]
+        let renderer = (!cpu).then(|| {
+            let mut r = Renderer::new(&gpu, format);
+            for (&id, (iw, ih, rgba)) in &self.saved_images {
+                r.add_image_with_id(id, *iw, *ih, rgba);
+            }
+            self.ctx.text.reset_atlas();
+            r
+        });
         let raster = cpu.then(crate::raster::Raster::default);
         log::info!("rendering on {}", gpu.describe());
         Ok(Live {
@@ -545,9 +561,15 @@ impl<A: App> Host<A> {
 
         if let Some(renderer) = &mut live.renderer {
             for u in self.ctx.uploads.drain(..) {
+                #[cfg(target_os = "android")]
+                if u.nv12.is_none() {
+                    self.saved_images.insert(u.id, (u.w, u.h, u.rgba.clone()));
+                }
                 renderer.upload_image(u);
             }
             for id in self.ctx.removed_images.drain(..) {
+                #[cfg(target_os = "android")]
+                self.saved_images.remove(&id);
                 renderer.remove_image(id);
             }
             renderer.upload_atlas(&mut self.ctx.text);

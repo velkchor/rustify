@@ -37,18 +37,6 @@
                 android:name="android.app.lib_name"
                 android:value="spotirs" />
 
-            <!-- Phone & Tablet launcher -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
-            <!-- Android TV / Leanback launcher -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-
             <!-- Deep link for Spotify/Spotirs rooms -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -57,6 +45,157 @@
                 <data android:scheme="spotirs" />
             </intent-filter>
         </activity>
+
+        <!-- Dynamic launcher icon & label aliases (switchable from Settings > App Icon) -->
+        <activity-alias
+            android:name=".MainActivityDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="Spotirs"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivitySpotify"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_spotify"
+            android:roundIcon="@mipmap/ic_launcher_spotify"
+            android:label="Spotify"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivitySignal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_signal"
+            android:roundIcon="@mipmap/ic_launcher_signal"
+            android:label="Signal"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityGear"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_gear"
+            android:roundIcon="@mipmap/ic_launcher_gear"
+            android:label="Gear"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityBoombox"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_boombox"
+            android:roundIcon="@mipmap/ic_launcher_boombox"
+            android:label="Boombox"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityEqualizer"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_equalizer"
+            android:roundIcon="@mipmap/ic_launcher_equalizer"
+            android:label="Equalizer"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityHeadphones"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_headphones"
+            android:roundIcon="@mipmap/ic_launcher_headphones"
+            android:label="Headphones"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityStarburst"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_starburst"
+            android:roundIcon="@mipmap/ic_launcher_starburst"
+            android:label="Starburst"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityCassette"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_cassette"
+            android:roundIcon="@mipmap/ic_launcher_cassette"
+            android:label="Cassette"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityCrescent"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crescent"
+            android:roundIcon="@mipmap/ic_launcher_crescent"
+            android:label="Crescent"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".MediaPlaybackService"

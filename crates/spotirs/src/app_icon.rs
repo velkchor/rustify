@@ -253,6 +253,10 @@ pub fn apply_runtime(window: Option<&rust_glass::winit::window::Window>, idx: u8
             crate::tray::refresh_icon(w);
         }
     }
+    #[cfg(target_os = "android")]
+    {
+        crate::android_bridge::set_app_icon(idx);
+    }
 }
 
 #[cfg(test)]

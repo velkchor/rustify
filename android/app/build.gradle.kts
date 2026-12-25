@@ -12,8 +12,8 @@ android {
         applicationId = "cc.spotirs.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 70003
-        versionName = "7.0.3"
+        versionCode = 80000
+        versionName = "8.0.0"
     }
 
     splits {

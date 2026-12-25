@@ -38,11 +38,27 @@ impl Desk {
             i18n::tr("Books"),
             i18n::tr("Folders"),
         ];
-        ui.add(
-            Segmented::new(&mut self.v.filter, &lib_tabs)
-                .fit()
-                .width(650.),
-        );
+        if ui.available_width() < 560. {
+            // Responsive 2-row pill grid on narrow phones so tab labels never overlap
+            let gap = 6.;
+            for chunk in [(0usize, 4usize), (4usize, 7usize)] {
+                let count = chunk.1 - chunk.0;
+                let r = row(ui, 36.);
+                let pw = ((r.width() - gap * (count as f32 - 1.)) / count as f32).max(52.);
+                for (col, idx) in (chunk.0..chunk.1).enumerate() {
+                    let b = sub(r, col as f32 * (pw + gap), 2., pw, 32.);
+                    if pill(ui, ("lib-tab", idx), b, lib_tabs[idx], None, self.v.filter == idx) {
+                        self.v.filter = idx;
+                    }
+                }
+            }
+        } else {
+            ui.add(
+                Segmented::new(&mut self.v.filter, &lib_tabs)
+                    .fit()
+                    .width(ui.available_width().min(650.)),
+            );
+        }
         ui.space(4.);
         let filter = self.v.filter;
         let w = ui.available_width();
@@ -132,9 +148,10 @@ impl Desk {
                 item.kind == Artist,
                 ic,
             );
+            let row_text_w = if w < 520. { (w - 116.).max(80.) } else { (w - 232.).max(80.) };
             text(
                 ui,
-                sub(b, 78., 8., w - 232., 27.),
+                sub(b, 74., 8., row_text_w, 27.),
                 &item.name,
                 16.,
                 Weight::Semibold,
@@ -147,7 +164,7 @@ impl Desk {
             };
             text(
                 ui,
-                sub(b, 78., 35., w - 232., 24.),
+                sub(b, 74., 35., row_text_w, 24.),
                 &subtitle,
                 14.,
                 Weight::Regular,
@@ -885,27 +902,63 @@ impl Desk {
             ui.space(4.);
         }
 
-        // --- Full UI Customization & Appearance ---
-        heading(ui, i18n::tr("Customization & Appearance"));
-        let b = self.setting(ui, i18n::tr("Window controls"));
-        let mut ws = (self.extra.window_style as usize).min(2);
-        let ws_labels = ["macOS (R)", "macOS (L)", "Windows"];
-        if ui
-            .in_rect("win-style", b, |ui| {
-                ui.add(Segmented::new(&mut ws, &ws_labels).width(b.width()))
-            })
-            .changed()
-        {
-            self.extra.window_style = ws as u8;
-            self.save();
-        }
-        if self.setting_switch(
+        // --- Full UI Customization & Appearance (collapsible) ---
+        let custom_id = Id::new("custom-appearance-open");
+        let default_open = !(cfg!(target_os = "android") && ui.ctx.screen.width() < 640.);
+        let mut custom_open = ui.ctx.try_get::<bool>(custom_id).unwrap_or(default_open);
+        let hdr = row(ui, 44.);
+        let hdr_cr = theme::corner(12.);
+        let (hdr_r, hdr_h) = hit(ui, "custom-toggle", hdr, i18n::tr("Customization & Appearance"));
+        let st = theme::live();
+        ui.painter().fill(
+            hdr,
+            hdr_cr,
+            st.surface_tint
+                .lerp(Color::WHITE, 0.08 + hdr_h * 0.06)
+                .fade((st.surface_alpha * 0.45).clamp(0.10, 0.55)),
+        );
+        ui.painter().stroke(hdr, hdr_cr, 0.8, st.border_tint.fade((st.border_alpha * 0.7).clamp(0.06, 0.35)));
+        text(
             ui,
-            i18n::tr("Show title in top bar"),
-            self.extra.show_titlebar_name,
-        ) {
-            self.extra.show_titlebar_name ^= true;
-            self.save();
+            sub(hdr, 14., 0., hdr.width() - 52., 44.),
+            i18n::tr("Customization & Appearance"),
+            16.,
+            Weight::Bold,
+            WHITE,
+        );
+        ui.painter().icon(
+            vec2(hdr.right() - 24., hdr.center().y),
+            18.,
+            if custom_open { Icon::ChevronDown } else { Icon::ChevronRight },
+            MUTED.lerp(WHITE, hdr_h),
+        );
+        if hdr_r.clicked() {
+            custom_open = !custom_open;
+            ui.ctx.set(custom_id, custom_open);
+        }
+        if custom_open {
+        #[cfg(not(target_os = "android"))]
+        {
+            let b = self.setting(ui, i18n::tr("Window controls"));
+            let mut ws = (self.extra.window_style as usize).min(2);
+            let ws_labels = ["macOS (R)", "macOS (L)", "Windows"];
+            if ui
+                .in_rect("win-style", b, |ui| {
+                    ui.add(Segmented::new(&mut ws, &ws_labels).width(b.width()))
+                })
+                .changed()
+            {
+                self.extra.window_style = ws as u8;
+                self.save();
+            }
+            if self.setting_switch(
+                ui,
+                i18n::tr("Show title in top bar"),
+                self.extra.show_titlebar_name,
+            ) {
+                self.extra.show_titlebar_name ^= true;
+                self.save();
+            }
         }
 
         // Aeri (ytm-rs) 30 Official Themes Live Miniature Preview Grid + Custom
@@ -1069,7 +1122,7 @@ impl Desk {
         // Accent Color Swatches (Auto + 8 Presets) + Custom ColorPicker
         let b = self.setting(ui, i18n::tr("Accent color"));
         let dot_n = theme::ACCENT_PRESETS.len();
-        let dot_step = ((b.width() - 56.) / dot_n as f32).clamp(22., 30.);
+        let dot_step = ((b.width() - 48.) / dot_n as f32).clamp(16., 30.);
         for (idx, preset) in theme::ACCENT_PRESETS.iter().enumerate() {
             let d = sub(b, idx as f32 * dot_step, 4., 24., 24.);
             let on = self.extra.accent_preset as usize == idx;
@@ -1230,29 +1283,32 @@ impl Desk {
             self.extra.font_scale = fs as u8;
             self.save();
         }
-        let b = self.setting(ui, i18n::tr("Sidebar position"));
-        let mut sp = (self.extra.sidebar_side as usize).min(1);
-        let sp_labels = [i18n::tr("Left"), i18n::tr("Right")];
-        if ui
-            .in_rect("side-pos", b, |ui| {
-                ui.add(Segmented::new(&mut sp, &sp_labels).width(b.width()))
-            })
-            .changed()
-        {
-            self.extra.sidebar_side = sp as u8;
-            self.save();
-        }
-        let b = self.setting(ui, i18n::tr("Player bar style"));
-        let mut ps = (self.extra.player_style as usize).min(2);
-        let ps_labels = [i18n::tr("Floating"), i18n::tr("Docked"), i18n::tr("Compact")];
-        if ui
-            .in_rect("player-style", b, |ui| {
-                ui.add(Segmented::new(&mut ps, &ps_labels).width(b.width()))
-            })
-            .changed()
-        {
-            self.extra.player_style = ps as u8;
-            self.save();
+        let show_desktop_layout = !(cfg!(target_os = "android") && ui.ctx.screen.width() < 640.);
+        if show_desktop_layout {
+            let b = self.setting(ui, i18n::tr("Sidebar position"));
+            let mut sp = (self.extra.sidebar_side as usize).min(1);
+            let sp_labels = [i18n::tr("Left"), i18n::tr("Right")];
+            if ui
+                .in_rect("side-pos", b, |ui| {
+                    ui.add(Segmented::new(&mut sp, &sp_labels).width(b.width()))
+                })
+                .changed()
+            {
+                self.extra.sidebar_side = sp as u8;
+                self.save();
+            }
+            let b = self.setting(ui, i18n::tr("Player bar style"));
+            let mut ps = (self.extra.player_style as usize).min(2);
+            let ps_labels = [i18n::tr("Floating"), i18n::tr("Docked"), i18n::tr("Compact")];
+            if ui
+                .in_rect("player-style", b, |ui| {
+                    ui.add(Segmented::new(&mut ps, &ps_labels).width(b.width()))
+                })
+                .changed()
+            {
+                self.extra.player_style = ps as u8;
+                self.save();
+            }
         }
 
         if self.setting_switch(ui, i18n::tr("Blurred artwork"), !self.extra.plain) {
@@ -1271,6 +1327,7 @@ impl Desk {
             self.extra.fps_mode = fm as u8;
             self.save();
         }
+        #[cfg(not(target_os = "android"))]
         if self.setting_switch(
             ui,
             i18n::tr("Auto Game Mode (Eco 30 FPS in fullscreen)"),
@@ -1287,7 +1344,7 @@ impl Desk {
             self.extra.reduce ^= true;
             self.save();
         }
-        if self.setting_switch(ui, i18n::tr("Compact sidebar"), self.extra.compact) {
+        if show_desktop_layout && self.setting_switch(ui, i18n::tr("Compact sidebar"), self.extra.compact) {
             self.extra.compact ^= true;
             self.save();
         }
@@ -1295,6 +1352,7 @@ impl Desk {
             self.extra.reset_appearance();
             self.save();
         }
+        } // end if custom_open
 
         heading(ui, i18n::tr("Playback"));
         let a = self.setting(ui, i18n::tr("Volume"));
@@ -2386,7 +2444,9 @@ impl Desk {
         );
     }
     fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
-        let a = row(ui, 48.);
+        let stacked = ui.available().width() < 500.;
+        let h = if stacked { 82. } else { 48. };
+        let a = row(ui, h);
         let w = a.width();
         let size = (w * 0.47).min(266.);
         let st = theme::live();
@@ -2405,15 +2465,27 @@ impl Desk {
         );
         p.stroke(a, cr, 0.8, st.border_tint.fade((st.border_alpha * 0.65).clamp(0.05, 0.30)));
         drop(p);
-        text(
-            ui,
-            sub(a, 15., 0., w - size - 35., 48.),
-            label,
-            15.,
-            Weight::Medium,
-            WHITE,
-        );
-        sub(a, w - size - 14., 7., size, 34.)
+        if stacked {
+            text(
+                ui,
+                sub(a, 14., 8., (w - 28.).max(80.), 28.),
+                label,
+                14.5,
+                Weight::Medium,
+                WHITE,
+            );
+            sub(a, 14., 40., (w - 28.).max(100.), 34.)
+        } else {
+            text(
+                ui,
+                sub(a, 15., 0., w - size - 35., 48.),
+                label,
+                15.,
+                Weight::Medium,
+                WHITE,
+            );
+            sub(a, w - size - 14., 7., size, 34.)
+        }
     }
     fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
         let a = self.setting(ui, label);

@@ -199,6 +199,19 @@ pub fn stop_media_service() {
     sync_media("", "", "", "", 0, 0, false, false);
 }
 
+pub fn set_app_icon(index: u8) {
+    with_env(|env, activity| {
+        env.call_method(
+            activity,
+            "setLauncherIcon",
+            "(I)V",
+            &[JValue::Int(index as jint)],
+        )
+        .ok()?;
+        Some(())
+    });
+}
+
 #[no_mangle]
 pub extern "system" fn Java_cc_spotirs_app_MainActivity_nativeSetSafeArea(
     _env: JNIEnv,

@@ -99,7 +99,27 @@ fn asset_name(version: &str) -> String {
     format!("Spotirs-{version}-macos-universal.zip")
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(all(target_os = "android", target_arch = "aarch64"))]
+fn asset_name(version: &str) -> String {
+    format!("Spotirs-{version}-android-arm64-v8a.apk")
+}
+
+#[cfg(all(target_os = "android", target_arch = "arm"))]
+fn asset_name(version: &str) -> String {
+    format!("Spotirs-{version}-android-armeabi-v7a.apk")
+}
+
+#[cfg(all(target_os = "android", target_arch = "x86_64"))]
+fn asset_name(version: &str) -> String {
+    format!("Spotirs-{version}-android-x86_64.apk")
+}
+
+#[cfg(all(target_os = "android", target_arch = "x86"))]
+fn asset_name(version: &str) -> String {
+    format!("Spotirs-{version}-android-x86.apk")
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "android")))]
 fn asset_name(version: &str) -> String {
     format!("Spotirs-{version}-linux-x86_64")
 }
@@ -131,29 +151,56 @@ fn fetch_latest() -> Result<Option<UpdateRelease>, String> {
     let tag = release.tag_name.trim().to_string();
     let version = tag.trim_start_matches(['v', 'V']).to_string();
     let wanted = asset_name(&version);
+    let fallback_android = format!("Spotirs-{version}-android-universal.apk");
     let asset = release
         .assets
         .iter()
         .find(|a| a.name == wanted)
+        .or_else(|| {
+            if cfg!(target_os = "android") {
+                release.assets.iter().find(|a| a.name == fallback_android)
+            } else {
+                None
+            }
+        })
         .ok_or_else(|| format!("release {} has no asset {wanted}", release.tag_name))?;
     if asset.size == 0 || asset.size > MAX_UPDATE_BYTES {
         return Err("release asset has an invalid size".into());
     }
-    let sums_asset = release
-        .assets
-        .iter()
-        .find(|a| a.name == "SHA256SUMS.txt")
-        .ok_or("release has no SHA256SUMS.txt")?;
-    let sums = client
-        .get(&sums_asset.browser_download_url)
-        .send()
-        .map_err(|e| format!("checksum download: {e}"))?
-        .error_for_status()
-        .map_err(|e| format!("checksum download: {e}"))?
-        .text()
-        .map_err(|e| format!("checksum download: {e}"))?;
-    let sha256 = checksum_from_sums(&sums, &asset.name)
-        .ok_or_else(|| format!("no checksum for {}", asset.name))?;
+    let sha256 = if cfg!(target_os = "android") {
+        release
+            .assets
+            .iter()
+            .find(|a| a.name == "SHA256SUMS.txt")
+            .and_then(|sums_asset| {
+                client
+                    .get(&sums_asset.browser_download_url)
+                    .send()
+                    .ok()?
+                    .error_for_status()
+                    .ok()?
+                    .text()
+                    .ok()
+            })
+            .and_then(|sums| checksum_from_sums(&sums, &asset.name))
+            .unwrap_or_default()
+    } else {
+        let sums_asset = release
+            .assets
+            .iter()
+            .find(|a| a.name == "SHA256SUMS.txt")
+            .ok_or("release has no SHA256SUMS.txt")?;
+        let sums = client
+            .get(&sums_asset.browser_download_url)
+            .send()
+            .map_err(|e| format!("checksum download: {e}"))?
+            .error_for_status()
+            .map_err(|e| format!("checksum download: {e}"))?
+            .text()
+            .map_err(|e| format!("checksum download: {e}"))?;
+        checksum_from_sums(&sums, &asset.name)
+            .ok_or_else(|| format!("no checksum for {}", asset.name))?
+    };
     let _ = tag;
     Ok(Some(UpdateRelease {
         version,
@@ -1090,6 +1137,13 @@ impl Updater {
                     }
                 }
             } else if let Some(release) = self.offer.clone() {
+                #[cfg(target_os = "android")]
+                {
+                    ctx.host_commands
+                        .push(rust_glass::context::HostCommand::OpenUrl(release.url.clone()));
+                    self.dismiss(now);
+                }
+                #[cfg(not(target_os = "android"))]
                 self.start_download(release);
             }
             ctx.request_repaint();

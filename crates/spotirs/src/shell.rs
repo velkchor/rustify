@@ -198,14 +198,34 @@ impl Desk {
         let wide_sw = (w * 0.184).clamp(216., 284.);
         let sw = wide_sw + (68. - wide_sw) * fold;
         let narrow = fold > 0.5;
-        let bar_corner = theme::bar_corner(style.player_style);
+        let bar_corner = if is_mobile_portrait {
+            match style.corner_style {
+                0 => 10.0,
+                2 => 26.0,
+                3 => 32.0,
+                _ => theme::bar_corner(0).min(22.0),
+            }
+        } else {
+            theme::bar_corner(style.player_style)
+        };
         let nav_bar = if is_mobile_portrait {
-            Some(rect(pad_l + 10., h - pad_b - 66., (w - pad_l - pad_r - 20.).max(260.), 58.))
+            let nw = if style.corner_style == 3 {
+                (w - pad_l - pad_r - 48.).max(260.)
+            } else {
+                (w - pad_l - pad_r - 20.).max(260.)
+            };
+            Some(rect(pad_l + (w - pad_l - pad_r - nw) * 0.5, h - pad_b - 66., nw, 58.))
         } else {
             None
         };
         let bar = if let Some(nav) = nav_bar {
-            rect(pad_l + 10., nav.top() - 72., (w - pad_l - pad_r - 20.).max(260.), 64.)
+            if style.corner_style == 3 {
+                // True centered macOS-style floating Dock pill on mobile
+                let bw = (w - pad_l - pad_r - 68.).max(240.);
+                rect(pad_l + (w - pad_l - pad_r - bw) * 0.5, nav.top() - 72., bw, 62.)
+            } else {
+                rect(pad_l + 10., nav.top() - 72., (w - pad_l - pad_r - 20.).max(260.), 64.)
+            }
         } else if style.corner_style == 3 && style.player_style != 1 {
             // True compact centered macOS-style floating Dock bar
             let bw = (w * 0.70).clamp(580., 920.).min(w - pad_l - pad_r - 48.);
@@ -395,7 +415,12 @@ impl Desk {
         }
         self.search_history(ctx, bar.top());
         if let Some(nav) = nav_bar {
-            let nav_corner = theme::panel_corner(22.);
+            let nav_corner = match style.corner_style {
+                0 => 10.0,
+                2 => 24.0,
+                3 => 29.0,
+                _ => theme::panel_corner(22.),
+            };
             Panel::new("mobile-nav", nav)
                 .presence(chrome)
                 .padding(0.)
@@ -672,8 +697,16 @@ impl Desk {
                     }
                 }
             });
-        let width = (a.width() - 230.).clamp(220., 500.);
-        let search = rect(a.center().x - width * 0.5, y - 21., width, 42.);
+        let (search_x, width) = if a.width() < 520. {
+            let sx = x + 86. + 8.;
+            let sw = (a.right() - 50. - 8. - sx).max(110.);
+            (sx, sw)
+        } else {
+            let sw = (a.width() - 230.).clamp(220., 500.);
+            (a.center().x - sw * 0.5, sw)
+        };
+        let search = rect(search_x, y - 21., width, 42.);
+        let has_query = !self.v.query.is_empty();
         self.v.search_rect = search;
         Panel::new("search", search)
             .presence(chrome)
@@ -684,6 +717,7 @@ impl Desk {
                     && !self.dj.editing
                     && matches!(self.route, Route::Search(_))
                     && self.v.menu.is_none();
+                let edit_w = (width - 6. - if has_query { 34. } else { 0. }).max(60.);
                 let r = ui.add(
                     TextEdit::new(&mut self.v.query)
                         .search()
@@ -692,8 +726,19 @@ impl Desk {
                         } else {
                             i18n::tr("Search songs, artists, podcasts or paste a link")
                         })
-                        .width(width - 6.),
+                        .width(edit_w),
                 );
+                if has_query {
+                    let clr = rect(search.right() - 36., y - 16., 32., 32.);
+                    if icon(ui, "search-clear", clr, Icon::Close, i18n::tr("Clear search"), false) {
+                        self.v.query.clear();
+                        self.v.search_at = None;
+                        self.v.search_history_open = true;
+                        self.refresh_history(ui.ctx.time, false);
+                        ui.ctx.set_focus(Some(r.id));
+                        ui.ctx.request_repaint();
+                    }
+                }
                 if self.v.focus_search {
                     ui.ctx.set_focus(Some(r.id));
                     self.v.focus_search = false;
@@ -1057,7 +1102,7 @@ impl Desk {
             (Icon::Home, i18n::tr("Home"), Route::home(), matches!(self.route, Route::Home(_))),
             (Icon::Search, i18n::tr("Search"), Route::Search(String::new()), matches!(self.route, Route::Search(_))),
             (Icon::Library, i18n::tr("Library"), Route::library(), matches!(self.route, Route::Library(_))),
-            (Icon::Heart, i18n::tr("Likes"), Route::Item("liked".into(), 0), matches!(&self.route, Route::Item(u, _) if u == "liked")),
+            (Icon::Heart, i18n::tr("Likes"), Route::item(LIKED), self.route.uri() == LIKED),
             (Icon::Gear, i18n::tr("Settings"), Route::Settings, self.route == Route::Settings),
         ];
         let style = theme::live();
@@ -1071,7 +1116,7 @@ impl Desk {
                 MUTED.lerp(WHITE, h)
             };
             ui.painter().icon(vec2(b.center().x, b.top() + 22.), 21., ic, col);
-            text(
+            center(
                 ui,
                 rect(b.left() + 2., b.top() + 36., b.width() - 4., 18.),
                 label,
@@ -1095,7 +1140,56 @@ impl Desk {
         let tx = cover.right() + 10.;
         let tw = (a.right() - right_pad - tx).max(40.);
         if let Some(t) = &audio.now_playing {
-            self.cover(ui, cover, &t.art, false, Icon::Music);
+            let eff = self.extra.cover_style;
+            let spin_mul = match self.extra.cover_spin_speed {
+                0 => 0.55,
+                2 => 2.40,
+                _ => 1.25,
+            };
+            let spin = if audio.is_playing() && self.extra.cover_spin && !self.extra.reduce && matches!(eff, 2 | 3) {
+                ui.ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 40 } else { 20 }));
+                (ui.ctx.time * spin_mul) as f32
+            } else {
+                0.
+            };
+            match eff {
+                1 => {
+                    self.cover(ui, cover, &t.art, false, Icon::Music);
+                    let top = vec2(cover.center().x, cover.min.y + 1.);
+                    let bl = vec2(cover.min.x + 1., cover.max.y - 1.);
+                    let br = vec2(cover.max.x - 1., cover.max.y - 1.);
+                    let prev_clip = ui.clip;
+                    ui.clip = prev_clip.intersect(cover);
+                    {
+                        let mut p = ui.painter();
+                        let mask = Color::hex(0x0b0b0f).fade(0.92);
+                        p.line(vec2(cover.min.x, cover.min.y), (top + bl) * 0.5 - vec2(6., 3.), 12., mask);
+                        p.line(vec2(cover.max.x, cover.min.y), (top + br) * 0.5 + vec2(6., -3.), 12., mask);
+                        let edge = theme::accent().fade(0.9);
+                        p.line(top, bl, 1.5, edge);
+                        p.line(bl, br, 1.5, edge);
+                        p.line(br, top, 1.5, edge);
+                    }
+                    ui.clip = prev_clip;
+                }
+                2 => {
+                    self.cover(ui, cover, &t.art, true, Icon::Music);
+                    let mut p = ui.painter();
+                    p.gradient(cover, Corner::Capsule, Color::hex(0x88f7ff).fade(0.24), Color::hex(0xff7ce5).fade(0.18), vec2(spin.cos(), spin.sin()));
+                    p.stroke(cover, Corner::Capsule, 1.4, Color::white(0.38));
+                    let hole = Rect::from_center_size(cover.center(), vec2(cover.width() * 0.16, cover.width() * 0.16));
+                    p.fill(hole, Corner::Capsule, Color::hex(0x08080b).fade(0.92));
+                }
+                3 => {
+                    self.cover(ui, cover, &t.art, true, Icon::Music);
+                    let mut p = ui.painter();
+                    p.gradient(cover, Corner::Capsule, Color::white(0.16), Color::black(0.12), vec2(spin.cos(), spin.sin()));
+                    p.stroke(cover, Corner::Capsule, 1.5, theme::accent().fade(0.65));
+                }
+                _ => {
+                    self.cover(ui, cover, &t.art, false, Icon::Music);
+                }
+            }
             text(ui, rect(tx, a.top() + 12., tw, 22.), &t.title, 13.5, Weight::Semibold, WHITE);
             text(ui, rect(tx, a.top() + 33., tw, 18.), &t.artist_names, 11.5, Weight::Regular, MUTED);
             if a.duration_bar_eligible(&audio) {

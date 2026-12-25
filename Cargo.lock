@@ -3567,7 +3567,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs"
-version = "7.0.3"
+version = "8.0.0"
 dependencies = [
  "android_logger",
  "base64 0.22.1",
@@ -3600,7 +3600,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-audio"
-version = "7.0.3"
+version = "8.0.0"
 dependencies = [
  "claxon",
  "cpal",
@@ -3610,7 +3610,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-cli"
-version = "7.0.3"
+version = "8.0.0"
 dependencies = [
  "serde_json",
  "spotirs-audio",
@@ -3622,7 +3622,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-core"
-version = "7.0.3"
+version = "8.0.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -3637,7 +3637,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-player"
-version = "7.0.3"
+version = "8.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3648,7 +3648,7 @@ dependencies = [
 
 [[package]]
 name = "spotirs-proto"
-version = "7.0.3"
+version = "8.0.0"
 
 [[package]]
 name = "stable_deref_trait"

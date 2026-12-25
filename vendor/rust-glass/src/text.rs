@@ -345,6 +345,18 @@ impl TextEngine {
         self.layouts.clear();
     }
 
+    /// Invalidates all cached glyphs and layouts so they re-rasterize and upload
+    /// to a freshly created GPU atlas (e.g. after Android suspend/resume).
+    #[cfg(target_os = "android")]
+    pub(crate) fn reset_atlas(&mut self) {
+        self.atlas.clear();
+        self.layouts.clear();
+        self.uploads.clear();
+        self.shelf = Shelf::new(self.atlas_size);
+        self.sprite_shelf = Shelf::new(SPRITE_ATLAS_SIZE);
+        self.atlas_reset = true;
+    }
+
     /// Keeps layouts that are not drawn for at least `keep`. A layout is
     /// dropped only when both this time and 240 frames have passed since it
     /// was last used. The default is 30 seconds.

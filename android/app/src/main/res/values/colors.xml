@@ -1,3 +1,12 @@
 <resources>
     <color name="ic_launcher_background">#080A09</color>
+    <color name="ic_bg_spotify">#0A140D</color>
+    <color name="ic_bg_signal">#0B1D26</color>
+    <color name="ic_bg_gear">#1A1412</color>
+    <color name="ic_bg_boombox">#1D1024</color>
+    <color name="ic_bg_equalizer">#0D1F18</color>
+    <color name="ic_bg_headphones">#101828</color>
+    <color name="ic_bg_starburst">#24140A</color>
+    <color name="ic_bg_cassette">#21160B</color>
+    <color name="ic_bg_crescent">#121024</color>
 </resources>

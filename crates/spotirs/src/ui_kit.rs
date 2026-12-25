@@ -81,11 +81,17 @@ pub fn logo(ui: &mut Ui, a: Rect) {
     ui.painter().image(a, 0., img, UV, Color::hex(0xffffff));
 }
 pub fn welcome_panel(id: impl Hash, screen: Rect, t: f32, offset: f32) -> Panel {
+    let narrow = screen.width() < 460.;
+    let pw = (screen.width() - 28.).clamp(280., 534.);
+    let ph = 422f32.min((screen.height() - 48.).max(360.));
     let area = Rect::from_center_size(
         screen.center() + vec2(0., offset + 15. * (1. - t)),
-        vec2(534., 422.),
+        vec2(pw, ph),
     );
-    Panel::new(id, area).corner(36.).padding(29.).presence(t)
+    Panel::new(id, area)
+        .corner(if narrow { 28. } else { 36. })
+        .padding(if narrow { 20. } else { 29. })
+        .presence(t)
 }
 
 pub fn welcome_header(ui: &mut Ui, title: &str, subtitle: &str, t: f32, busy: bool) {

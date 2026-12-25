@@ -269,8 +269,10 @@ impl Spotirs {
         welcome_panel("sign", ctx.screen, t, 0.).show(ctx, |ui| {
             let a = ui.available();
             let w = a.width();
-            let primary = sub(a, 142., 306., w - 142., 58.);
-            let secondary = sub(a, 0., 306., 130., 58.);
+            let sec_w = if w < 380. { 104. } else { 130. };
+            let gap = 12.;
+            let primary = sub(a, sec_w + gap, 306., (w - sec_w - gap).max(120.), 58.);
+            let secondary = sub(a, 0., 306., sec_w, 58.);
             match &self.auth {
                 Auth::Waiting {
                     code,
@@ -285,7 +287,8 @@ impl Spotirs {
                         t,
                         false,
                     );
-                    let code_box = sub(a, 80., 147., w - 160., 68.);
+                    let code_pad = if w < 380. { 16. } else { 80. };
+                    let code_box = sub(a, code_pad, 147., (w - code_pad * 2.).max(140.), 68.);
                     surface(ui, code_box, 21., 0.25);
                     center(ui, code_box.shrink(8.), code, 36., Weight::Bold, ACCENT);
                     center(

@@ -108,6 +108,47 @@
   </tr>
 </table>
 
+## Android, Tablet & Android TV (`v8.0.0`)
+
+Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-glass` + `wgpu` Vulkan + `cpal` AAudio/Oboe) across **phones (portrait & landscape), tablets, and Android TV (Leanback)** — zero Electron, zero WebView.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <ul>
+        <li><b>All 4 ABIs + Universal APK</b>: <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86_64</code>, <code>x86</code>, and <code>universal</code>.</li>
+        <li><b>Responsive Portrait, Landscape &amp; TV</b>: Floating Liquid Glass bottom nav bar and compact mini player on phones; full desktop sidebar layout on tablets &amp; landscape; Leanback TV launcher banner and overscan margins.</li>
+        <li><b>Background Playback &amp; MediaSession</b>: Foreground playback service, lock screen &amp; notification controls, album art, seek bar, audio focus, headphone unplug pause, and WakeLock.</li>
+        <li><b>Dynamic App Icon &amp; Name Switcher</b>: Switch between 10 adaptive launcher icons &amp; names (<code>Spotirs</code>, <code>Spotify</code>, <code>Signal</code>, <code>Gear</code>, <code>Boombox</code>, <code>Equalizer</code>, <code>Headphones</code>, <code>Starburst</code>, <code>Cassette</code>, <code>Crescent</code>).</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <ul>
+        <li><b>GitHub Auto-Update Check</b>: Automatically checks <code>velkchor/spotirs</code> for newer releases, displays the in-app update sheet, and downloads the matching ABI APK while preserving your login session &amp; settings.</li>
+        <li><b>Mobile UX Fixes in v8.0.0</b>: Collapsible <i>Customization &amp; Appearance</i> section, desktop-only rows hidden on mobile portrait, fixed <b>Likes</b> route, crisp <b>Clear (×)</b> button inside Search, responsive 2-row <b>Library</b> filter pills, live <b>Album cover styles</b> (Square / Triangle / CD / Circle), and true centered floating macOS-style <b>Dock</b> mode.</li>
+        <li><b>Stability Fixes</b>: Bundled <code>/system/fonts</code> loader for Android, full GPU image &amp; glyph atlas restoration on app resume, and fixed touch click handling.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/android-home.png" alt="Spotirs Android Home Screen" width="100%">
+      <br><sub><b>Android Home</b> — Liquid Glass bottom nav &amp; mini player</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/android-dock.png" alt="Spotirs Android Dock Mode" width="100%">
+      <br><sub><b>Dock Mode</b> — Centered macOS-style floating capsule</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/android-settings.png" alt="Spotirs Android Settings" width="100%">
+      <br><sub><b>Settings &amp; Themes</b> — 36 live preview cards &amp; Triangle cover</sub>
+    </td>
+  </tr>
+</table>
+
 ## Interface Preview
 
 <table>
@@ -169,14 +210,14 @@
     <td align="center" valign="top" width="23%">
       <br>
       <img src="docs/downloads/android.svg" width="56" alt=""><br>
-      <strong>Android</strong><br>
+      <strong>Android v8.0.0</strong><br>
       <sub>8.0+ · Phone, Tablet &amp; TV</sub><br><br>
-      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-arm64-v8a.apk"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Android"></a>
+      <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-android-arm64-v8a.apk"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Android"></a>
       <br><br>
-      <b>ARM64</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-arm64-v8a.apk">arm64-v8a</a><br>
-      <b>ARMv7</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-armeabi-v7a.apk">armeabi-v7a</a><br>
-      <b>x86_64</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-x86_64.apk">x86_64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-x86.apk">x86</a><br>
-      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-universal.apk">All ABIs</a><br><br>
+      <b>ARM64</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-android-arm64-v8a.apk">arm64-v8a</a><br>
+      <b>ARMv7</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-android-armeabi-v7a.apk">armeabi-v7a</a><br>
+      <b>x86_64</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-android-x86_64.apk">x86_64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-android-x86.apk">x86</a><br>
+      <b>Universal</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v8.0.0/Spotirs-8.0.0-android-universal.apk">All ABIs</a><br><br>
       <sub>Portrait · Landscape · Leanback TV</sub>
     </td>
   </tr>

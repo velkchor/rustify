@@ -106,6 +106,48 @@ class MainActivity : GameActivity() {
     }
 
     @Suppress("unused")
+    fun setLauncherIcon(index: Int) {
+        val aliases = listOf(
+            "cc.spotirs.app.MainActivityDefault",
+            "cc.spotirs.app.MainActivitySpotify",
+            "cc.spotirs.app.MainActivitySignal",
+            "cc.spotirs.app.MainActivityGear",
+            "cc.spotirs.app.MainActivityBoombox",
+            "cc.spotirs.app.MainActivityEqualizer",
+            "cc.spotirs.app.MainActivityHeadphones",
+            "cc.spotirs.app.MainActivityStarburst",
+            "cc.spotirs.app.MainActivityCassette",
+            "cc.spotirs.app.MainActivityCrescent"
+        )
+        val target = index.coerceIn(0, aliases.lastIndex)
+        val pm = packageManager
+        val prefs = getSharedPreferences("spotirs_prefs", Context.MODE_PRIVATE)
+        if (prefs.getInt("active_icon_alias", 0) == target) return
+        prefs.edit().putInt("active_icon_alias", target).apply()
+
+        runOnUiThread {
+            try {
+                // Enable target first so the launcher always sees at least one active entry point
+                pm.setComponentEnabledSetting(
+                    android.content.ComponentName(this, aliases[target]),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP
+                )
+                for ((i, name) in aliases.withIndex()) {
+                    if (i != target) {
+                        pm.setComponentEnabledSetting(
+                            android.content.ComponentName(this, name),
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    @Suppress("unused")
     fun openExternalUrl(url: String) {
         runOnUiThread {
             try {

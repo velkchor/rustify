@@ -1,18 +1,21 @@
-# Spotirs 7.0.3
+# Spotirs 8.0.0 — Android, Tablet & Android TV Release
 
-## What’s new
+Spotirs 8.0.0 brings the exact same GPU-rendered Liquid Glass engine (`rust-glass` + Vulkan/WGSL) to **Android phones (portrait & landscape), tablets, and Android TV (Leanback)**.
 
-- **Fixed Automatic End-of-Track Volume Drop**: Removed the destructive `self.player.set_volume(eff)` ramp in the tail of a track so your volume slider is never lowered automatically when a song finishes.
-- **Triangle Cover & Real Spinning CD / Circle**: Replaced `Vinyl` with a sharp **Triangle** cover frame, fixed **CD** and **Circle** spinning animations (now visibly rotating on both the stage and mini player bar with `request_repaint_after`), and moved **Spin cover / Spin speed** controls so they appear only when **CD** or **Circle** is selected.
-- **8 Lyrics Sources & Auto-Restart App Icon/Name**: Expanded **Settings -> Lyrics sources** to 8 toggles (**Spotify**, **Better Lyrics**, **Unison**, **LRCLIB**, **NetEase Cloud Music**, **KuGou**, **QQ Music**, **YouTube Music**) with live Better Lyrics and KuGou fetching. Selecting an App Icon now updates the window title to match and restarts Spotirs immediately so the new icon and name take effect right away.
-
-## Downloads
-
-| Platform | Architectures | Files |
-| --- | --- | --- |
-| Windows | `x86_64` (x64) & `arm64` | `Spotirs-7.0.3-windows-x86_64-Setup.exe`, `Spotirs-7.0.3-windows-arm64-Setup.exe`, portable `.exe` builds |
-| Linux (glibc 2.39+) | `x86_64` (`amd64`) & `aarch64` (`arm64`) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.AppImage`, `.tar.gz` (with `install.sh`), and standalone binaries |
-| macOS (12.0+) | `arm64`, `x86_64` & `universal` | `Spotirs-7.0.3-macos-universal.dmg/.zip`, `arm64.dmg/.zip`, `x86_64.dmg/.zip` (published whenever a GitHub macOS runner is available) |
-| Verification | All platforms | `SHA256SUMS.txt` |
-
-[License and third-party resources](https://github.com/velkchor/spotirs/tree/v7.0.3#license-and-third-party-resources)
+## What's New in 8.0.0
+- **Universal Android Support (All 4 ABIs)**: `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`, and `universal.apk`.
+- **Same Liquid Glass Engine on Mobile & TV**: `wgpu` Vulkan rendering, `cpal` AAudio/Oboe audio, native Ogg Vorbis / FLAC / MP3 / AAC decoding, zero Electron/WebView.
+- **Responsive Mobile & TV Layouts**: Floating Liquid Glass bottom navigation bar and compact mini player on portrait phones (`w < 640pt`); full desktop sidebar layout on tablets and landscape screens; Leanback TV launcher banner and overscan safe-area margins.
+- **Dynamic App Icon & Name Switcher on Android**: Switch between 10 launcher icons & names (`Spotirs`, `Spotify`, `Signal`, `Gear`, `Boombox`, `Equalizer`, `Headphones`, `Starburst`, `Cassette`, `Crescent`) using Android `<activity-alias>`.
+- **Background Playback & MediaSession**: `ForegroundService` (`mediaPlayback`), lock screen & notification controls, artwork, seek bar, audio focus, becoming-noisy headphone pause, and WakeLock.
+- **GitHub Auto-Update Check on Android**: Automatically detects new releases from `velkchor/spotirs`, surfaces the update dialog in-app, and opens the matching ABI APK download URL while keeping your session & settings intact.
+- **Fixes & Polish**:
+  - Fixed Android startup font crash (`no default font found`) by loading `/system/fonts` in `rust-glass`.
+  - Fixed missing glyphs / white square logo after switching to the browser by restoring GPU images and resetting the glyph atlas on resume.
+  - Fixed touch click handling in `rust-glass` so taps always trigger immediately.
+  - Fixed **Likes** route in mobile bottom navigation (`Route::item(LIKED)`).
+  - Added a large **Clear (`×`)** button inside the Search bar.
+  - Fixed **Library** filter tabs (2-row responsive pill grid on narrow phones) and widened item titles.
+  - Made **Customization & Appearance** collapsible in Settings and hid desktop-only rows on mobile portrait.
+  - Fixed **Corner roundness** (`Sharp`, `Balanced`, `Round`, `Dock`) on mobile mini player & bottom bar, including a true centered macOS-style floating **Dock** capsule.
+  - Added live **Album cover style** (`Square`, `Triangle`, `CD`, `Circle`) rendering with proper clipping to the mobile mini player.
