@@ -10,8 +10,8 @@
   <a href="https://github.com/velkchor/spotirs/stargazers"><img src="https://img.shields.io/github/stars/velkchor/spotirs?style=for-the-badge&color=2EE89B&labelColor=111615&label=STARS" alt="GitHub stars"></a>
   <a href="https://github.com/velkchor/spotirs/releases/latest"><img src="https://img.shields.io/github/v/release/velkchor/spotirs?style=for-the-badge&color=10B981&labelColor=111615&label=RELEASE" alt="Latest release"></a>
   <a href="https://github.com/velkchor/spotirs/releases"><img src="https://img.shields.io/github/downloads/velkchor/spotirs/total?style=for-the-badge&color=0EA5E9&labelColor=111615&label=DOWNLOADS" alt="Total downloads"></a>
-  <img src="https://img.shields.io/badge/PLATFORMS-WINDOWS%20%7C%20LINUX%20%7C%20MACOS-1E293B?style=for-the-badge&labelColor=111615" alt="Platforms: Windows, Linux, macOS">
-  <img src="https://img.shields.io/badge/ARCH-x86__64%20%7C%20ARM64-1E293B?style=for-the-badge&labelColor=111615" alt="Architectures: x86_64, ARM64">
+  <img src="https://img.shields.io/badge/PLATFORMS-WINDOWS%20%7C%20LINUX%20%7C%20MACOS%20%7C%20ANDROID-1E293B?style=for-the-badge&labelColor=111615" alt="Platforms: Windows, Linux, macOS, Android">
+  <img src="https://img.shields.io/badge/ARCH-x86__64%20%7C%20ARM64%20%7C%20ARMv7-1E293B?style=for-the-badge&labelColor=111615" alt="Architectures: x86_64, ARM64, ARMv7">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/velkchor/spotirs?style=for-the-badge&color=2EE89B&labelColor=111615&label=LICENSE" alt="MIT license"></a>
 </p>
 
@@ -132,7 +132,7 @@
 <!-- downloads:start -->
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="32%">
+    <td align="center" valign="top" width="24%">
       <br>
       <img src="docs/downloads/windows.svg" width="56" alt=""><br>
       <strong>Windows</strong><br>
@@ -143,7 +143,7 @@
       <b>Portable EXE</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-x86_64.exe">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-windows-arm64.exe">ARM64</a><br><br>
       <a href="#package-managers">Install via Scoop / winget</a>
     </td>
-    <td align="center" valign="top" width="42%">
+    <td align="center" valign="top" width="32%">
       <br>
       <img src="docs/downloads/linux.svg" width="56" alt=""><br>
       <strong>Linux</strong><br>
@@ -155,7 +155,7 @@
       <b>Portable</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-x86_64.tar.gz">x64 tar.gz</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/spotirs-7.0.3-linux-aarch64.tar.gz">ARM64 tar.gz</a><br>
       <b>Binary</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-x86_64">x64</a> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-linux-aarch64">ARM64</a>
     </td>
-    <td align="center" valign="top" width="26%">
+    <td align="center" valign="top" width="21%">
       <br>
       <img src="docs/downloads/macos.svg" width="56" alt=""><br>
       <strong>macOS</strong><br>
@@ -165,6 +165,17 @@
       <b>Apple Silicon</b> · <code>M1–M4 (arm64)</code><br>
       <b>Intel Mac</b> · <code>x86_64</code><br><br>
       <sub>Built via <a href="codemagic.yaml">Codemagic M2</a><br><a href="MACOS.md">macOS Guide</a></sub>
+    </td>
+    <td align="center" valign="top" width="23%">
+      <br>
+      <img src="docs/downloads/android.svg" width="56" alt=""><br>
+      <strong>Android</strong><br>
+      <sub>8.0+ · Phone, Tablet &amp; TV</sub><br><br>
+      <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-universal.apk"><img src="docs/downloads/download.svg" width="148" alt="Download Spotirs for Android"></a>
+      <br><br>
+      <b>Universal APK</b> · <a href="https://github.com/velkchor/spotirs/releases/download/v7.0.3/Spotirs-7.0.3-android-universal.apk">All ABIs</a><br>
+      <sub><code>arm64-v8a</code> · <code>armeabi-v7a</code><br><code>x86_64</code> · <code>x86</code></sub><br><br>
+      <sub>Portrait · Landscape · Leanback TV</sub>
     </td>
   </tr>
 </table>
