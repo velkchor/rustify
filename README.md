@@ -132,23 +132,6 @@ Spotirs `v8.0.0` runs the exact same native Rust **Liquid Glass** engine (`rust-
   </tr>
 </table>
 
-<table align="center">
-  <tr>
-    <td width="33%" align="center">
-      <img src="docs/screenshots/android-home.png" alt="Spotirs Android Home Screen" width="100%">
-      <br><sub><b>Android Home</b> — Liquid Glass bottom nav &amp; mini player</sub>
-    </td>
-    <td width="33%" align="center">
-      <img src="docs/screenshots/android-dock.png" alt="Spotirs Android Dock Mode" width="100%">
-      <br><sub><b>Dock Mode</b> — Centered macOS-style floating capsule</sub>
-    </td>
-    <td width="33%" align="center">
-      <img src="docs/screenshots/android-settings.png" alt="Spotirs Android Settings" width="100%">
-      <br><sub><b>Settings &amp; Themes</b> — 36 live preview cards &amp; Triangle cover</sub>
-    </td>
-  </tr>
-</table>
-
 ## Interface Preview
 
 <table>
